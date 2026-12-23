@@ -597,7 +597,9 @@ async function glide(a,b,ms){
 async function speak(t){
   for(;;){
     if(run.next||run.skip) return;
-    const before=run.pauses;await say(t,3);if(run.stopped)throw new Stopped();
+    const before=run.pauses;let said=false;say(t,3).then(()=>{said=true;});
+    while(!said&&!run.stopped&&!run.next&&!run.skip) await new Promise(r=>setTimeout(r,TEST?1:40)); // Stop and Skip never wait for a sentence to end
+    if(run.stopped) throw new Stopped();
     if(run.pauses===before) return;
     while(run.paused){await new Promise(r=>setTimeout(r,120));if(run.stopped)throw new Stopped();}
     await wait(1100); // a pause cut the sentence off, so say it again
@@ -655,12 +657,12 @@ function cameraTrouble(msg){
   say(msg,3,false);
 }
 /* The camera stopped part-way: keep everything done so far, and offer a way on. */
-function cameraLost(){const r=run;if(!r||r.over||!r.camera||r.lost)return;r.lost=true;closeCamera();lostCover();}
+function cameraLost(){const r=run;if(!r||r.over||r.stopped||!r.camera||r.lost)return;r.lost=true;closeCamera();lostCover();}
 function lostCover(msg="Check that it is plugged in, and that no other app is using it."){
   const r=run;r.paused=true;r.pauses++;r.why="camera";
   cover([h("h1",{},"The camera stopped"),h("p",{style:"font-size:26px;max-width:30em"},msg),h("div",{class:"row",style:"justify-content:center"},
     btn("Try the camera again","go big",async()=>{try{await openCamera();}catch{if(!r.over)lostCover("I still can't find the camera.");return;}if(r.over||r!==run)return closeCamera();r.lost=false;resume();}),
-    btn("Carry on without it","",()=>{r.camera=false;r.lost=false;$("handHint").textContent="";resume();}),btn("Finish for today","",()=>{r.stopped=true;r.paused=false;}))]);
+    btn("Carry on without it","",()=>{r.camera=false;r.lost=false;$("handHint").textContent="";resume();}),btn("Finish for today","",()=>stopNow(r)))]);
   say("The camera stopped. "+msg,3,false);
 }
 
@@ -886,6 +888,7 @@ async function rest(next){
 
 /* pause, pain, stop */
 function cover(kids){const c=$("cover");c.replaceChildren(...kids);c.hidden=false;c.querySelector("button")?.focus();}
+function stopNow(r=run){r.stopped=true;r.paused=false;closeCamera();if("speechSynthesis" in window)speechSynthesis.cancel();}
 const unwell=()=>{const r=run;r.unwell=r.away=r.stopped=true;r.paused=false;endSession(r);help();};
 function pause(msg){
   if(!run||run.over||run.paused) return;run.paused=true;run.pauses++;run.why="pause";
@@ -898,12 +901,12 @@ function hurts(){
   if(!run||run.over) return;run.paused=true;run.pauses++;run.why="hurt"; // works from a pause too
   if(run.cur&&!run.hurt.includes(run.cur)) run.hurt.push(run.cur);
   cover([h("h1",{},"Stop there and rest"),h("p",{style:"font-size:26px;max-width:30em"},"Pain means stop. We'll leave this exercise."),
-    h("div",{class:"row",style:"justify-content:center"},btn("Go to the next exercise","go big",()=>{run.skip=true;resume();}),btn("Finish for today","",()=>{run.stopped=true;run.paused=false;}),btn("Pain in my chest, or I feel ill","stop solid",unwell))]);
+    h("div",{class:"row",style:"justify-content:center"},btn("Go to the next exercise","go big",()=>{run.skip=true;resume();}),btn("Finish for today","",()=>stopNow()),btn("Pain in my chest, or I feel ill","stop solid",unwell))]);
   say("Stop there, and rest. We'll leave this exercise.",3,false);
 }
 function askStop(){
   if(!run||run.over) return;run.paused=true;run.pauses++;run.why="stop";
-  cover([h("h1",{},"Stop for today?"),h("p",{style:"font-size:24px"},"What you've done so far is saved."),h("div",{class:"row",style:"justify-content:center"},btn("Yes, I'm done for today","go big",()=>{run.stopped=true;run.paused=false;}),btn("Keep going","",resume),btn("I don't feel right","stop solid",unwell))]);
+  cover([h("h1",{},"Stop for today?"),h("p",{style:"font-size:24px"},"What you've done so far is saved."),h("div",{class:"row",style:"justify-content:center"},btn("Yes, I'm done for today","go big",()=>stopNow()),btn("Keep going","",resume),btn("I don't feel right","stop solid",unwell))]);
 }
 $("bPause").onclick=()=>{if(!run?.paused)pause();else if(run.why==="pause")resume();};$("bHurt").onclick=hurts;$("bStop").onclick=askStop;
 $("bNext").onclick=()=>{if(!run||run.over||run.paused)return;run.next=true;setNext(null);if("speechSynthesis" in window)speechSynthesis.cancel();};
