@@ -2,8 +2,7 @@
 
 A gentle exercise coach that runs in a web browser, for people with one side weaker than the other.
 
-It shows each exercise with a moving figure, gives spoken instructions, and uses the camera to count
-repeats and give simple tips. Exercises get harder or easier depending on how each session goes.
+It shows each exercise with a moving figure, gives spoken instructions, and uses the camera to count repeats and give simple tips. Exercises get harder or easier depending on how each session goes.
 
 ## Using it
 
@@ -11,10 +10,14 @@ repeats and give simple tips. Exercises get harder or easier depending on how ea
 2. Choose the weaker side.
 3. Go through the exercise list in Setup with a physical therapist before the first session.
 
+A session has a short warm-up, the exercises with rests between them, and a cool-down. Setup also has reminders, a message from family, a camera check, and a way to save a copy of everything or move it to another device.
+
+After one full session with the internet on, the page can also open and track without it.
+
 ## Privacy
 
 - Camera video is analysed in the browser. It is not recorded or uploaded.
-- Names, settings and progress are saved only in that browser, on that device. None of it is in this repository.
+- Names, messages, voice messages, settings and progress are saved only in that browser, on that device. None of it is in this repository.
 - The page downloads its fonts from Google Fonts, and its body tracking from jsDelivr and Google.
 
 ## Limits
@@ -22,7 +25,8 @@ repeats and give simple tips. Exercises get harder or easier depending on how ea
 - It is not medical advice and does not replace a physical therapist.
 - It can't detect a fall or call for help.
 - Range percentages are camera estimates.
+- Hand, heel and toe exercises are follow-along: the app counts out loud, but the camera doesn't check them.
 
 ## Files
 
-`index.html` is the whole app. There is nothing to build or install.
+`index.html` is the whole app. `sw.js` keeps a copy for when the internet is off, and `manifest.webmanifest` and the icons let it be installed. There is nothing to build.
