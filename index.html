@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Steady On</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Steady On. Read from a chair 8 feet away: one instruction at a time, huge numbers,
+   gold always means "the part that moves / the place to reach". Single light theme. */
+:root{
+  --mat:#E6EDF2; --card:#FFFFFF; --ink:#12263A; --soft:#465C70; --line:#C2D0DB;
+  --blue:#1B5FAE; --blue-deep:#134884; --gold:#F5A800; --stop:#B3261E; --ok:#0B6B3A;
+  --strong:#257DE0; --weak:#F47230;
+  --body:"Atkinson Hyperlegible",Verdana,"Segoe UI",sans-serif;
+  --num:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--mat);color:var(--ink);font:400 20px/1.5 var(--body)}
+h1,h2,h3,p{margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,4.6vw,58px);line-height:1.1;letter-spacing:-.01em}
+h2{font-size:28px;line-height:1.2}
+h3{font-size:21px;line-height:1.3}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+.soft{color:var(--soft)}
+.small{font-size:17px}
+
+.btn{min-height:64px;padding:14px 28px;border-radius:12px;border:2px solid var(--blue);background:var(--card);
+  color:var(--blue-deep);font-weight:700;font-size:22px;line-height:1.2}
+.btn:hover{background:#EFF5FB}
+.btn.go{background:var(--blue);color:#fff}
+.btn.go:hover{background:var(--blue-deep)}
+.btn.big{min-height:104px;font-size:32px;padding:20px 44px}
+.btn.stop{border-color:var(--stop);color:var(--stop)}
+.btn.stop.solid{background:var(--stop);color:#fff}
+.btn.plain{border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:4px}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.stack{display:flex;flex-direction:column;gap:16px}
+
+header.top{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;padding:18px clamp(16px,4vw,56px);border-bottom:2px solid var(--line)}
+header.top strong{font-size:24px;margin-right:auto}
+header.top button{background:none;border:0;padding:10px 4px;font-size:20px;border-bottom:4px solid transparent}
+header.top button[aria-current="page"]{border-color:var(--gold);font-weight:700}
+main{padding:clamp(20px,3.6vw,48px) clamp(16px,4vw,56px) 72px;max-width:1280px;margin:0 auto}
+
+/* today */
+.today{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
+.today .lead{display:flex;flex-direction:column;gap:26px}
+.plan{list-style:none;margin:0;padding:0;background:var(--card);border-radius:16px;overflow:hidden}
+.plan li{display:grid;grid-template-columns:112px 1fr;gap:18px;align-items:center;padding:12px 20px}
+.plan li+li{border-top:2px solid var(--mat)}
+.plan canvas{width:112px;height:104px;display:block}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,56px));gap:clamp(4px,1vw,10px)}
+.week div{text-align:center;font-size:17px}
+.week i{display:grid;place-items:center;height:48px;margin-top:4px;border-radius:10px;border:2px solid var(--line);font-style:normal;font-weight:700;font-size:24px}
+.week .done i{background:var(--ink);border-color:var(--ink);color:#fff}
+.week .now i{border-color:var(--gold);border-width:4px}
+.note{border-left:8px solid var(--gold);background:var(--card);padding:18px 22px;border-radius:0 12px 12px 0;display:flex;flex-direction:column;gap:8px}
+.note.alert{border-color:var(--stop)}
+
+/* questions */
+.ask{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+.ask ul{margin:0;padding:0 0 0 1.2em;font-size:24px;line-height:1.6}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.choices .btn{min-height:104px;font-size:26px}
+
+/* session */
+#session{position:fixed;inset:0;background:var(--ink);color:#fff;display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(260px,28vw,420px);grid-template-rows:minmax(0,1fr) auto auto}
+.stage{position:relative;min-height:0;min-width:0;background:#0B1826}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;min-height:0;text-align:center}
+.side canvas{width:min(100%,260px);aspect-ratio:200/210;min-height:0;object-fit:contain;background:var(--mat);border-radius:16px}
+.count{font:700 clamp(110px,17vw,260px)/.86 var(--num);color:var(--gold);font-variant-numeric:tabular-nums}
+.side .of{font-size:26px}
+.side .which{font-size:clamp(24px,2.4vw,36px);font-weight:700}
+.caption{grid-column:1/-1;padding:18px 32px;min-height:104px;display:grid;place-items:center;text-align:center;
+  font-weight:700;font-size:clamp(28px,3.5vw,52px);line-height:1.15;background:#0B1826}
+.controls{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:14px;padding:14px 24px;background:var(--ink);align-items:center}
+.controls.hand-right{flex-direction:row-reverse}
+.controls .soft{color:#C6D4E0;margin-inline:auto;font-size:19px}
+.big-demo{position:absolute;inset:0;display:grid;place-items:center;background:var(--mat);color:var(--ink);padding:20px;text-align:center;
+  grid-template-rows:auto minmax(0,1fr)}
+.big-demo h2{font-size:clamp(34px,5vw,68px)}
+.big-demo canvas{position:static;width:auto;height:100%;max-width:100%;aspect-ratio:200/210;min-height:0;object-fit:contain}
+.checks{position:absolute;left:20px;top:20px;display:flex;flex-direction:column;gap:8px;font-size:24px;font-weight:700}
+.checks span{background:rgba(11,24,38,.82);padding:6px 16px;border-radius:10px}
+.checks .ok::before{content:"✓ "}
+.checks .no{color:var(--gold)}
+.checks .no::before{content:"… "}
+.cover{position:absolute;inset:0;background:rgba(11,24,38,.94);display:flex;flex-direction:column;gap:24px;align-items:center;justify-content:center;text-align:center;padding:24px;overflow:auto;z-index:2}
+
+/* progress + setup */
+.panel{background:var(--card);border-radius:16px;padding:clamp(18px,2.6vw,32px);display:flex;flex-direction:column;gap:18px}
+.pages{display:flex;flex-direction:column;gap:28px}
+.chart{position:relative}
+.chart svg{width:100%;height:auto;display:block}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;padding:8px 12px;border-radius:8px;font-size:16px;white-space:nowrap}
+.key{display:flex;gap:24px;flex-wrap:wrap;font-size:18px}
+.key span::before{content:"";display:inline-block;width:26px;height:4px;border-radius:2px;background:var(--c);margin-right:9px;vertical-align:middle}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:18px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:2px solid var(--mat);vertical-align:top}
+label.field{display:flex;flex-direction:column;gap:6px;font-weight:700}
+label.field input,label.field select,table select{min-height:52px;padding:8px 14px;border:2px solid var(--line);border-radius:10px;background:#fff;font-weight:400}
+label.tick{display:flex;gap:14px;align-items:flex-start}
+input[type=checkbox]{width:30px;height:30px;flex:none;accent-color:var(--blue)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+.pill{display:inline-block;padding:2px 12px;border-radius:99px;font-size:16px;font-weight:700;border:2px solid var(--line)}
+.pill.warn{border-color:var(--stop);color:var(--stop)}
+
+@media (max-width:860px){
+  .today{grid-template-columns:minmax(0,1fr)}
+  #session{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto}
+  .side{flex-direction:row;padding:6px 16px;gap:18px}
+  .side canvas{width:92px}
+  .count{font-size:104px}
+  .controls .soft{display:none}
+  .controls .btn{flex:1;padding:12px 10px;font-size:19px}
+  .caption{min-height:84px;padding:12px 16px}
+}
+@media print{header.top,.noprint{display:none!important} body{background:#fff}}
+</style>
+</head>
+<body>
+<header class="top">
+  <strong>Steady On</strong>
+  <button data-go="today">Today</button>
+  <button data-go="progress">Progress</button>
+  <button data-go="setup">Setup for family and therapist</button>
+</header>
+<main id="main"></main>
+
+<section id="session" hidden aria-label="Exercise session">
+  <div class="stage">
+    <canvas id="view"></canvas>
+    <div id="checks" class="checks" hidden></div>
+    <div id="demo" class="big-demo" hidden><h2 id="demoName"></h2><canvas id="demoFig" width="600" height="630"></canvas></div>
+    <div id="cover" class="cover" hidden></div>
+  </div>
+  <div class="side">
+    <div class="which" id="which"></div>
+    <div class="count" id="count"></div>
+    <div class="of" id="of"></div>
+    <canvas id="sideFig" width="400" height="420"></canvas>
+  </div>
+  <div class="caption" id="caption" aria-live="polite"></div>
+  <div class="controls" id="controls">
+    <button class="btn" id="bPause">Pause</button>
+    <button class="btn" id="bHurt">That hurts</button>
+    <button class="btn stop" id="bStop">Stop</button>
+    <span class="soft" id="handHint"></span>
+  </div>
+</section>
+<!-- kept off screen instead of display:none, because some phone browsers stop updating a hidden video -->
+<video id="cam" playsinline muted aria-hidden="true" tabindex="-1" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none"></video>
+
+<script>
+"use strict";
+/* ============================================================ 1. EXERCISES
+   measure(q,s,T): one number that grows as the person does the movement.
+     q = whole pose, s = the working side, T = torso length in pixels.
+   span(rest): how much that number changes for a full movement.
+   So 0% = resting, 100% = full movement, whatever the person's size or distance.
+   Arm work tops out at shoulder height on purpose.                          */
+const deg = r => r*180/Math.PI, rad = d => d*Math.PI/180;
+const dist = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
+const mean = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
+const median = a => { const b=[...a].sort((x,y)=>x-y); return b.length?b[b.length>>1]:0; };
+function armAngle(q,s){
+  const d={x:q.mh.x-q.ms.x,y:q.mh.y-q.ms.y}, a={x:s.el.x-s.sh.x,y:s.el.y-s.sh.y};
+  return deg(Math.acos(clamp((d.x*a.x+d.y*a.y)/((Math.hypot(d.x,d.y)*Math.hypot(a.x,a.y))||1),-1,1)));
+}
+const EX = [
+ {id:"march", name:"Knee lifts", limb:"leg", group:"leg", sided:true,
+  say:"Lift your knee up, then lower it slowly.", nudge:"Lift that knee when you're ready.",
+  full:"knee lifted clear of the chair, thigh well up", needs:["kn"],
+  measure:(q,s,T)=>(q.mh.y-s.kn.y)/T, span:()=>.30,
+  point:(q,s)=>s.kn, goal:(q,s,T,m)=>({x:s.kn.x,y:q.mh.y-m*T})},
+ {id:"armSide", name:"Arm out to the side", limb:"arm", group:"arm", sided:true, tooHigh:m=>m>103,
+  say:"Lift your arm out to the side. Stop at shoulder height.", nudge:"Float your arm out to the side.",
+  full:"arm level with the shoulder", needs:["sh","el","wr"],
+  measure:(q,s)=>armAngle(q,s), span:r=>Math.max(45,90-r),
+  point:(q,s)=>s.wr, goal:(q,s,T,m)=>{
+    const l=dist(q.ms,q.mh)||1, d={x:(q.mh.x-q.ms.x)/l,y:(q.mh.y-q.ms.y)/l}, o=s.out, L=dist(s.sh,s.el)+dist(s.el,s.wr);
+    return {x:s.sh.x+L*(d.x*Math.cos(rad(m))+o*d.y*Math.sin(rad(m))), y:s.sh.y+L*(d.y*Math.cos(rad(m))-o*d.x*Math.sin(rad(m)))};}},
+ {id:"kneeOut", name:"Leg straighten", limb:"leg", group:"leg", sided:true,
+  say:"Straighten your leg out in front, then lower it.", nudge:"Slide that foot forward and up.",
+  full:"leg straight out in front", needs:["kn","an"],
+  measure:(q,s,T)=>(s.kn.y-s.an.y)/T, span:r=>Math.max(.3,-r*.9),
+  point:(q,s)=>s.an, goal:(q,s,T,m)=>({x:s.an.x,y:s.kn.y-m*T})},
+ {id:"curl", name:"Hand to shoulder", limb:"arm", group:"arm", sided:true,
+  say:"Bend your elbow. Bring your hand up toward your shoulder.", nudge:"Bring your hand up toward your shoulder.",
+  full:"hand up near the shoulder", needs:["sh","el","wr"],
+  measure:(q,s,T)=>(s.el.y-s.wr.y)/T, span:r=>Math.max(.25,.40-r),
+  point:(q,s)=>s.wr, goal:(q,s,T,m)=>({x:s.wr.x,y:s.el.y-m*T})},
+ {id:"toes", name:"Toe lifts", limb:"leg", group:"leg", sided:true, guided:true,
+  say:"Keep your heel down. Lift your toes up.", full:""},
+ {id:"reach", name:"Reach forward", limb:"arm", group:"arm", sided:true, tooHigh:m=>m>.15,
+  say:"Reach your arm out in front, up to shoulder height.", nudge:"Reach out in front of you.",
+  full:"arm straight out, level with the shoulder", needs:["sh","el","wr"],
+  measure:(q,s,T)=>(s.sh.y-(s.wr.y+s.el.y)/2)/T, span:r=>Math.max(.3,-r),
+  point:(q,s)=>({x:(s.wr.x+s.el.x)/2,y:(s.wr.y+s.el.y)/2}), goal:(q,s,T,m)=>({x:(s.wr.x+s.el.x)/2,y:s.sh.y-m*T})},
+ {id:"hand", name:"Open and close your hand", limb:"arm", group:"arm", sided:true, guided:true,
+  say:"Open your fingers wide, then close them gently.", full:""},
+ {id:"stand", name:"Sit to stand", limb:"leg", group:"leg", sided:false, standing:true, minTarget:.75,
+  say:"Lean forward, then stand up. Sit down slowly.", nudge:"Lean forward, and up you come.",
+  full:"standing up tall", needs:["kn","an"],
+  measure:(q,s,T)=>((q.left.an.y+q.right.an.y)/2-q.mh.y)/T, span:()=>.65,
+  point:q=>q.ms, goal:(q,s,T,m)=>({x:q.ms.x,y:(q.left.an.y+q.right.an.y)/2-m*T-T})},
+ {id:"smarch", name:"Standing knee lifts", limb:"leg", group:"leg", sided:true, standing:true,
+  say:"Hold the counter. Lift one knee, then lower it.", nudge:"Hold on, and lift that knee.",
+  full:"knee lifted to about hip height", needs:["kn","an"],
+  measure:(q,s,T)=>(q.mh.y-s.kn.y)/T, span:()=>.40,
+  point:(q,s)=>s.kn, goal:(q,s,T,m)=>({x:s.kn.x,y:q.mh.y-m*T})},
+ {id:"sideLeg", name:"Leg out to the side", limb:"leg", group:"leg", sided:true, standing:true,
+  say:"Hold the counter. Move your leg out to the side.", nudge:"Hold on, and take that leg out to the side.",
+  full:"leg well out to the side", needs:["kn","an"],
+  measure:(q,s)=>deg(Math.atan2((s.an.x-s.hip.x)*s.out,s.an.y-s.hip.y)), span:()=>28,
+  point:(q,s)=>s.an, goal:(q,s,T,m)=>{const L=dist(s.hip,s.an);return{x:s.hip.x+s.out*L*Math.sin(rad(m)),y:s.hip.y+L*Math.cos(rad(m))};}},
+];
+const exById = Object.fromEntries(EX.map(e=>[e.id,e]));
+const LEVELS = [null,
+  {reps:5, hold:0,    text:"5 times"},
+  {reps:8, hold:400,  text:"8 times"},
+  {reps:10,hold:1000, text:"10 times, hold for 1 second"},
+  {reps:10,hold:2000, text:"10 times, hold for 2 seconds"},
+  {reps:12,hold:3000, text:"12 times, hold for 3 seconds"}];
+const FLOOR=.13; // smallest movement that can count as a repeat
+const RANK = {down:0,rising:1,hold:2,lower:3};
+
+/* ============================================================ 2. REP COUNTER
+   Turns the 0-to-1 movement signal into reps, tries and holds.              */
+class RepCounter{
+  constructor({target,hold=0}){Object.assign(this,{target,hold,state:"down",f:null,t:null,peak:0,held:0,reps:0,peaks:[],tries:0,missRow:0});}
+  update(raw,t){
+    const dt=this.t==null?33:clamp(t-this.t,1,200); this.t=t;
+    this.f=this.f==null?raw:this.f+(raw-this.f)*(1-Math.exp(-dt/90));
+    const f=this.f, go=Math.max(.08,.3*this.target), back=Math.max(.06,.25*this.target), ev=[];
+    if(this.state!=="down") this.peak=Math.max(this.peak,f);
+    if(this.state==="down"){
+      if(f>go){this.state="rising";this.peak=f;this.t0=t;ev.push({type:"start"});}
+    }else if(this.state==="rising"){
+      if(f>=this.target){this.state="hold";this.held=0;this.quick=t-this.t0<330;ev.push({type:"reach"});}
+      else if(f<back){
+        this.state="down";
+        if(this.peak>.45*this.target){this.tries++;this.missRow++;this.peaks.push(this.peak);ev.push({type:"partial",peak:this.peak});}
+      }
+    }else if(this.state==="hold"){
+      if(f>=.85*this.target) this.held+=dt;
+      if(this.held>=this.hold){this.state="lower";this.tLow=t;ev.push({type:"held"});}
+      else if(f<.7*this.target){this.state="lower";this.tLow=t;ev.push({type:"short"});}
+    }else if(this.state==="lower"){
+      if(f<back){this.state="down";this.reps++;this.tries++;this.missRow=0;this.peaks.push(this.peak);ev.push({type:"rep",n:this.reps,peak:this.peak,quick:this.quick});}
+      else if(t-this.tLow>5000){this.tLow=t;ev.push({type:"stuck"});}
+    }
+    return ev;
+  }
+}
+
+/* ============================================================ 3. SAVED DATA + DECISIONS */
+const KEY="steady-on-v1";
+const fresh=()=>({v:1,profile:{name:"",weak:"",voice:true,rate:.9,voiceName:"",times:["10:00"],size:5,standingOK:false,contactName:"",contactPhone:""},
+  ex:Object.fromEntries(EX.map(e=>[e.id,{on:!e.standing,level:1,good:0,bad:0,paused:false,last:0}])),sessions:[]});
+function merge(saved){
+  const d=fresh(); if(!saved||typeof saved!=="object") return d;
+  Object.assign(d.profile,saved.profile||{});
+  for(const e of EX) Object.assign(d.ex[e.id],(saved.ex||{})[e.id]||{});
+  if(Array.isArray(saved.sessions)) d.sessions=saved.sessions;
+  return d;
+}
+let db; const TEST=location.hash==="#test";
+try{db=merge(TEST?null:JSON.parse(localStorage.getItem(KEY)));}catch{db=fresh();}
+let saveFailed=false;
+function save(){ if(TEST) return; try{localStorage.setItem(KEY,JSON.stringify(db));saveFailed=false;}catch{saveFailed=true;} }
+
+const other=s=>s==="right"?"left":"right";
+const weak=()=>db.profile.weak||"right", strong=()=>other(weak());
+const setsFor=(e,level)=>!e.sided?["both"]:level>=3?[strong(),weak(),weak()]:[strong(),weak()];
+
+function rangeHistory(sessions,id,side){
+  return sessions.flatMap(s=>s.results.filter(r=>r.id===id&&r.range&&r.range[side]!=null).map(r=>({at:s.at,v:r.range[side]})));
+}
+function targetFor(e,side){
+  const h=rangeHistory(db.sessions,e.id,side).slice(-3).map(x=>x.v/100);
+  if(!h.length) return {t:Math.max(e.minTarget||0,e.sided&&side===weak()?.35:.5),known:!!e.minTarget};
+  return {t:clamp(mean(h)*.85,e.minTarget||FLOOR,1),known:true};
+}
+function pickPlan(d,{helper=false,size=d.profile.size}={}){
+  const ok=EX.filter(e=>{const x=d.ex[e.id];return x.on&&!x.paused&&(!e.standing||(d.profile.standingOK&&helper));});
+  const by=g=>ok.filter(e=>e.group===g&&!e.standing).sort((a,b)=>d.ex[a.id].last-d.ex[b.id].last);
+  const legs=by("leg"),arms=by("arm"),out=[];
+  const st=ok.filter(e=>e.standing).sort((a,b)=>d.ex[a.id].last-d.ex[b.id].last).slice(0,size>3?2:1);
+  while(out.length<size-st.length&&(legs.length||arms.length)){ if(legs.length) out.push(legs.shift()); if(arms.length&&out.length<size-st.length) out.push(arms.shift()); }
+  out.splice(Math.min(2,out.length),0,...st);
+  return out.map(e=>e.id);
+}
+/* After each session: ease up, hold, or step back. Slow to push, quick to ease. */
+function decide(d,s){
+  const notes=[];
+  for(const r of s.results){
+    const x=d.ex[r.id], e=exById[r.id], pain=(s.pain.where||[]).includes(r.id)?s.pain.level:"none";
+    x.last=s.at;
+    if(pain==="lot"){x.paused=true;x.good=x.bad=0;notes.push({id:r.id,kind:"paused",text:`${e.name}: switched off, because it hurt a lot. Check with your physical therapist before turning it back on.`});continue;}
+    if(pain==="little"){x.good=0;x.bad=0;if(x.level>1){x.level--;notes.push({id:r.id,kind:"down",text:`${e.name}: easier next time, because it was sore.`});}else notes.push({id:r.id,kind:"same",text:`${e.name}: this one was sore. If it is sore again, tell your physical therapist.`});continue;}
+    if(r.done<.6||s.effort==="hard"){x.good=0;x.bad+=r.done<.6&&s.effort==="hard"?2:1;
+      if(x.bad>=2){x.bad=0;if(x.level>1){x.level--;notes.push({id:r.id,kind:"down",text:`${e.name}: a little easier next time.`});}}
+    }else if(r.done>=.9){x.bad=0;x.good+=s.effort==="easy"?2:1;
+      if(x.good>=3&&x.level<5){x.good=0;x.level++;notes.push({id:r.id,kind:"up",text:`${e.name}: up to level ${x.level}, ${LEVELS[x.level].text}.`});}}
+  }
+  return notes;
+}
+/* Compare the last 3 sessions with the ones before, on the weaker side. */
+function slipping(d){
+  const out=[];
+  for(const e of EX){
+    const h=rangeHistory(d.sessions,e.id,e.sided?d.profile.weak:"both").map(x=>x.v);
+    if(h.length<6) continue;
+    const now=mean(h.slice(-3)),before=mean(h.slice(-8,-3));
+    if(now<before*.75) out.push({id:e.id,name:e.name,now:Math.round(now),before:Math.round(before)});
+  }
+  return out;
+}
+
+/* ============================================================ 4. MOVING FIGURE (mirror view: the person's right is on the right) */
+const ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+function cycle(ms,period=4200){const p=(ms%period)/period;return p<.12?0:p<.42?ease((p-.12)/.3):p<.62?1:p<.92?ease(1-(p-.62)/.3):0;}
+function figure(cv,id,side,p){
+  const c=cv.getContext("2d"),k=cv.width/200;c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,200,210);
+  const BODY="#3C5A78",FAR="#8FA6BA",GOLD="#F5A800",CH="#B4C4D1";
+  const L=(pts,w,col)=>{c.lineWidth=w;c.strokeStyle=col;c.lineCap=c.lineJoin="round";c.beginPath();pts.forEach((a,i)=>i?c.lineTo(a[0],a[1]):c.moveTo(a[0],a[1]));c.stroke();};
+  const head=(x,y)=>{c.fillStyle=BODY;c.beginPath();c.arc(x,y,14,0,7);c.fill();};
+  const go=(x,y,len,a)=>[x+len*Math.sin(rad(a)),y+len*Math.cos(rad(a))], mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  c.save();
+  const front=["march","armSide","curl","smarch","sideLeg"].includes(id);
+  if(front&&side==="left"){c.translate(200,0);c.scale(-1,1);}
+  L([[14,200],[186,200]],3,CH);
+  if(id==="march"||id==="armSide"||id==="curl"){
+    L([[70,62],[130,62],[130,140],[70,140],[70,62]],5,CH);L([[70,140],[68,198]],5,CH);L([[130,140],[132,198]],5,CH);
+    const K=id==="march"?p:0;
+    L([[88,126],[80,142],[80,188],[76,194]],13,BODY);
+    L([[100,68],[100,122]],34,BODY);head(100,34);
+    L([[80,64],[70,96],[80,122]],10,BODY);
+    L([[112,126],[120,142-32*K],[120,188-32*K],[124,194-32*K]],13,K||id==="march"?GOLD:BODY);
+    if(id==="armSide"){const a=12+78*p;L([[120,64],go(120,64,30,a),go(120,64,58,a)],10,GOLD);}
+    else if(id==="curl"){const e=[130,96],w=mix([128,126],[124,70],p);L([[120,64],e,p>.02&&p<.98?[e[0]+(w[0]-e[0])+4*Math.sin(Math.PI*p),w[1]]:w],10,GOLD);}
+    else L([[120,64],[130,96],[122,122]],10,BODY);
+  }else if(id==="smarch"||id==="sideLeg"){
+    L([[28,104],[60,104]],7,CH);L([[34,104],[34,198]],7,CH);
+    L([[88,112],[88,152],[88,192],[84,196]],13,BODY);
+    L([[100,58],[100,106]],34,BODY);head(100,24);
+    L([[80,54],[66,80],[54,100]],10,BODY);L([[120,54],[128,82],[126,108]],10,BODY);
+    if(id==="smarch") L([[112,112],[114,152-34*p],[114,192-34*p],[118,196-34*p]],13,GOLD);
+    else{const a=26*p;L([[112,112],go(112,112,40,a),go(112,112,80,a),[go(112,112,80,a)[0]+6,go(112,112,80,a)[1]+4]],13,GOLD);}
+  }else if(id==="hand"){
+    c.translate(100,112);if(side==="right")c.scale(-1,1);
+    L([[0,50],[0,86]],38,BODY);L([[-18,10],[18,10],[18,40],[-18,40],[-18,10]],26,GOLD);
+    [-24,-8,8,24].forEach((x,i)=>{const n=[44,56,54,42][i]*(1-.72*p);L([[x,-2],[x*(1+.25*(1-p)),-2-n]],13,GOLD);});
+    L([[28,34],[28+26*(1-p)-4*p,14+8*p]],14,GOLD);
+  }else{
+    // seen from the side, facing right
+    const st=id==="stand"?p:0,a1=Math.min(1,st/.4),a2=clamp((st-.4)/.6,0,1);
+    const ankle=[118,190],kn=[118,146],hip=mix([74,146],[116,102],a2),sh=mix(mix([74,92],[104,104],a1),[116,50],a2),hd=mix(mix([76,66],[122,84],a1),[118,24],a2);
+    L([[52,72],[52,198]],6,CH);L([[52,156],[104,156],[104,198]],6,CH);
+    if(id!=="stand") L([[74,146],[114,150],[112,190],[126,194]],12,FAR);
+    if(id==="kneeOut"){const a=82*p,f=go(118,146,46,a),t=go(f[0],f[1],15,a+88);L([hip,kn,f,t],13,GOLD);}
+    else if(id==="toes"){L([hip,kn,ankle],13,BODY);const t=go(118,192,24,92+30*p);L([[112,193],[118,192],t],12,GOLD);}
+    else L([hip,kn,ankle,[132,194]],13,id==="stand"?GOLD:BODY);
+    L([sh,hip],26,BODY);head(hd[0],hd[1]);
+    if(id==="reach"){const a=30+60*p;L([[76,94],go(76,94,27,a),go(76,94,54,a)],10,GOLD);}
+    else if(id==="stand") L([sh,[sh[0]+14,sh[1]+24],[sh[0]+30,sh[1]+34]],10,BODY);
+    else L([[76,94],[84,122],[106,138]],10,BODY);
+  }
+  c.restore();
+}
+/* every <canvas data-ex> on the page moves */
+setInterval(()=>{const t=performance.now();document.querySelectorAll("canvas[data-ex]").forEach(cv=>{if(cv.offsetParent!==null||cv.closest("#session"))figure(cv,cv.dataset.ex,cv.dataset.side,cycle(t));});},50);
+
+/* ============================================================ 5. VOICE + SOUND */
+const voices=()=>("speechSynthesis" in window)?speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)):[];
+if("speechSynthesis" in window) speechSynthesis.getVoices();
+function pickVoice(){const v=voices();return v.find(x=>x.name===db.profile.voiceName)||v.find(x=>/natural/i.test(x.name)&&/US/.test(x.lang))||v.find(x=>/en.US/i.test(x.lang))||v[0];}
+let sayToken=0,speakingRank=0;
+/* rank: 1 count, 2 tip, 3 instruction. A lower rank never talks over a higher one. */
+function say(text,rank=3,show=true){
+  if(show) $("caption").textContent=text;
+  if(!db.profile.voice||TEST||!("speechSynthesis" in window)) return new Promise(r=>setTimeout(r,TEST?5:500+text.length*55));
+  if(speechSynthesis.speaking&&speakingRank>rank) return Promise.resolve();
+  const my=++sayToken; speakingRank=rank; speechSynthesis.cancel();
+  return new Promise(res=>{
+    const u=new SpeechSynthesisUtterance(text),v=pickVoice(); if(v){u.voice=v;u.lang=v.lang;} u.rate=db.profile.rate;
+    const end=()=>{clearTimeout(t);if(my===sayToken)speakingRank=0;res();},t=setTimeout(end,1500+text.length*110);
+    u.onend=u.onerror=end; speechSynthesis.speak(u);
+  });
+}
+let ac; // phones only allow sound after a tap
+addEventListener("pointerdown",()=>{if(TEST)return;try{ac=ac||new AudioContext();ac.resume();}catch{}},{once:true});
+function chime(notes=[660,880]){
+  if(TEST) return; try{ac=ac||new AudioContext();ac.resume();notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.14;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.45);});}catch{}
+}
+
+/* ============================================================ 6. CAMERA + BODY TRACKING
+   The video is analysed in this browser. It is never recorded or sent anywhere. */
+const LIB="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const MODEL="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
+let tracker=null;
+async function loadTracker(){
+  if(tracker) return tracker;
+  const v=await import(LIB+"/vision_bundle.mjs"), files=await v.FilesetResolver.forVisionTasks(LIB+"/wasm");
+  const make=delegate=>v.PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL,delegate},runningMode:"VIDEO",numPoses:1});
+  try{tracker=await make("GPU");}catch{tracker=await make("CPU");}
+  return tracker;
+}
+let stream=null; const cam=()=>$("cam");
+async function openCamera(){
+  if(!navigator.mediaDevices?.getUserMedia) throw new Error("nocamera");
+  stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:960},height:{ideal:720},facingMode:"user"},audio:false});
+  cam().srcObject=stream; await cam().play();
+}
+function closeCamera(){stream?.getTracks().forEach(t=>t.stop());stream=null;cam().srcObject=null;}
+
+function toPose(lm,W,H){
+  const g=i=>({x:lm[i].x*W,y:lm[i].y*H,ok:(lm[i].visibility??1)>.5&&lm[i].x>-.02&&lm[i].x<1.02&&lm[i].y>-.02&&lm[i].y<1.02});
+  const side=(o,out)=>({out,ear:g(7+o),sh:g(11+o),el:g(13+o),wr:g(15+o),hip:g(23+o),kn:g(25+o),an:g(27+o)});
+  const left=side(0,1),right=side(1,-1),mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+  const ms=mid(left.sh,right.sh),mh=mid(left.hip,right.hip);
+  return {left,right,nose:g(0),ms,mh,T:dist(ms,mh)||1,lean:deg(Math.atan2(ms.x-mh.x,mh.y-ms.y)),W,H};
+}
+
+/* ============================================================ 7. THE SESSION */
+const $=id=>document.getElementById(id);
+class Stopped extends Error{}
+let run=null;
+const PRAISE=["Good one.","That's it.","Nice and steady.","Lovely.","Good work.","Keep that up."];
+const SMALL="Small movements count.";
+
+async function wait(ms){let left=ms;while(left>0){await new Promise(r=>setTimeout(r,TEST?1:100));if(run.stopped)throw new Stopped();if(run.skip)return;if(!run.paused)left-=TEST?ms:100;}}
+async function speak(t){await say(t,3);if(run.stopped)throw new Stopped();while(run.paused){await new Promise(r=>setTimeout(r,120));if(run.stopped)throw new Stopped();}}
+
+async function startSession(plan,{feel,useCamera=true}){
+  run={plan,feel,results:[],hurt:[],paused:false,stopped:false,skip:false,T:null,frame:null,pose:null,camera:useCamera,t0:Date.now(),mark:null,seenAt:performance.now(),handMs:0,handLock:false,praise:0};
+  $("session").hidden=false;document.body.style.overflow="hidden";
+  $("controls").classList.toggle("hand-right",strong()==="right");
+  $("handHint").textContent=useCamera?`To pause from your chair, hold your ${strong()} hand above your head.`:"";
+  for(const id of ["which","count","of"]) $(id).textContent="";
+  $("cover").hidden=true;$("demo").hidden=true;$("checks").hidden=true;delete $("sideFig").dataset.ex;$("sideFig").style.visibility="hidden";
+  let lock;try{lock=await navigator.wakeLock?.request("screen");}catch{}
+  try{
+    if(useCamera&&!TEST){
+      say("Getting the camera ready.",3);
+      try{await openCamera();}catch(e){return cameraTrouble(e?.name==="NotAllowedError"?"The camera is blocked. Allow the camera for this page, using the icon by the address bar or your browser's settings, then try again.":"I can't find a camera. Check that it is plugged in and not being used by another app.");}
+      loop();
+      try{await loadTracker();}catch{return cameraTrouble("Body tracking could not load. Check the internet connection, then try again.");}
+      if(run.stopped) throw new Stopped();
+      await framing();
+    }else if(TEST) loop();
+    for(let i=0;i<plan.length;i++){
+      await doExercise(exById[plan[i]],i);
+      if(i<plan.length-1) await rest(exById[plan[i+1]]);
+    }
+    chime([523,659,784]);await speak(`All done${db.profile.name?", "+db.profile.name:""}. That was good work.`);
+  }catch(e){ if(!(e instanceof Stopped)) console.error(e); }
+  finally{ try{lock?.release();}catch{} }
+  const r=run; endSession();
+  if(r.away) return;
+  if(r.hurt.length||r.results.some(x=>x.tries>0)) finish(r); else show("today");
+}
+function endSession(){closeCamera();if(run)run.over=true;$("session").hidden=true;document.body.style.overflow="";if("speechSynthesis" in window)speechSynthesis.cancel();}
+function cameraTrouble(msg){
+  const r=run,opts={feel:r.feel};closeCamera();r.over=true;r.away=true;
+  cover([h("h1",{},"The camera isn't working"),h("p",{style:"font-size:24px;max-width:34em"},msg),
+    h("div",{class:"row"},btn("Try again","go",()=>startSession(r.plan,opts)),btn("Do it without the camera","",()=>startSession(r.plan,{...opts,useCamera:false})),btn("Not now","",()=>{endSession();show("today");}))]);
+  say(msg,3,false);
+}
+
+function loop(){
+  const r=run; let lastV=-1;
+  const step=()=>{
+    if(r.over||r!==run) return;
+    const now=TEST?(r.clock=(r.clock||1000)+33):performance.now();
+    let pose=r.pose,newFrame=false;
+    if(TEST){pose=window.simulate?window.simulate(now,r):null;newFrame=true;}
+    else{
+      const v=cam();
+      if(tracker&&v.readyState>=2&&v.currentTime!==lastV){
+        lastV=v.currentTime;newFrame=true;
+        try{const res=tracker.detectForVideo(v,now);pose=res.landmarks[0]?toPose(res.landmarks[0],v.videoWidth,v.videoHeight):null;}catch(e){console.error(e);}
+      }
+    }
+    if(newFrame){
+      const dt=clamp(now-(r.tPrev||now),0,200);r.tPrev=now;r.pose=pose;
+      if(pose){r.seenAt=now;r.T=r.T?r.T+(pose.T-r.T)*(1-Math.exp(-dt/1200)):pose.T;handSignal(pose,dt);}
+      if(!r.paused&&r.frame) r.frame(now,pose,dt);
+    }
+    draw();
+    TEST?setTimeout(step,0):requestAnimationFrame(step);
+  };
+  step();
+}
+/* Stronger hand held above the head for 1.5 s pauses or resumes. */
+function handSignal(q,dt){
+  const s=q[strong()],up=s.wr.ok&&q.nose.ok&&s.wr.y<q.nose.y-.25*q.T;
+  if(!up){run.handMs=0;run.handLock=false;return;}
+  run.handMs+=dt;
+  if(run.handMs>1500&&!run.handLock){run.handLock=true;run.paused?resume():pause();}
+}
+function draw(){
+  const cv=$("view"),box=cv.parentElement.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);
+  const w=Math.round(box.width*dpr),ht=Math.round(box.height*dpr);if(cv.width!==w||cv.height!==ht){cv.width=w;cv.height=ht;}
+  const c=cv.getContext("2d");c.setTransform(1,0,0,1,0,0);c.fillStyle="#0B1826";c.fillRect(0,0,w,ht);
+  const v=cam(),q=run?.pose,W=q?.W||v.videoWidth,H=q?.H||v.videoHeight;if(!W) return;
+  const k=Math.min(w/W,ht/H);c.setTransform(-k,0,0,k,w/2+W*k/2,ht/2-H*k/2);
+  if(v.readyState>=2&&stream) c.drawImage(v,0,0,W,H);
+  const m=run.mark;if(!q||!m) return;
+  const line=(pts,lw,col)=>{c.lineCap=c.lineJoin="round";c.lineWidth=lw;c.strokeStyle=col;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke();};
+  const s=q[m.side]||q.left,limbs=m.ex.sided?[m.ex.limb==="arm"?[s.sh,s.el,s.wr]:[s.hip,s.kn,s.an]]:[[q.left.hip,q.left.kn,q.left.an],[q.right.hip,q.right.kn,q.right.an]];
+  const u=(run.T||q.T);
+  for(const l of limbs){line(l,u*.13,"rgba(11,24,38,.55)");line(l,u*.075,"#F5A800");}
+  if(m.goal){
+    const p=m.ex.point(q,s),R=u*.19;
+    c.lineWidth=u*.05;c.strokeStyle="rgba(11,24,38,.6)";c.beginPath();c.arc(m.goal.x,m.goal.y,R,0,7);c.stroke();
+    c.lineWidth=u*.032;c.strokeStyle="#fff";c.beginPath();c.arc(m.goal.x,m.goal.y,R,0,7);c.stroke();
+    if(m.state!=="down"&&RANK[m.state]>=2){c.fillStyle="rgba(245,168,0,.55)";c.beginPath();c.arc(m.goal.x,m.goal.y,R,0,7);c.fill();
+      if(m.hold){c.lineWidth=u*.06;c.strokeStyle="#F5A800";c.beginPath();c.arc(m.goal.x,m.goal.y,R,-Math.PI/2,-Math.PI/2+2*Math.PI*clamp(m.held/m.hold,0,1));c.stroke();}}
+    c.fillStyle="#fff";c.beginPath();c.arc(p.x,p.y,u*.075,0,7);c.fill();c.fillStyle="#F5A800";c.beginPath();c.arc(p.x,p.y,u*.05,0,7);c.fill();
+  }
+}
+
+/* Make sure the person fits in the picture before starting. */
+function framing(){
+  const legs=run.plan.some(id=>exById[id].limb==="leg"&&!exById[id].guided),box=$("checks");box.hidden=false;
+  say("Sit in your chair, facing the camera.",3);
+  let good=0,lastSay=performance.now(),t0=performance.now();
+  return new Promise((res,rej)=>{
+    const done=()=>{run.frame=null;box.hidden=true;clearInterval(iv);res();};
+    const iv=setInterval(()=>{if(run.stopped){run.frame=null;clearInterval(iv);rej(new Stopped());}},100);
+    run.frame=(now,q,dt)=>{
+      const both=k=>q&&q.left[k].ok&&q.right[k].ok,list=[["Head",q&&q.nose.ok],["Arms",both("el")&&both("wr")],...(legs?[["Knees",both("kn")],["Feet",both("an")]]:[])];
+      box.replaceChildren(...list.map(([n,ok])=>h("span",{class:ok?"ok":"no"},n)));
+      if(now-t0>25000) box.append(btn("Start anyway","go",done));
+      if(q&&now-t0>40000){done();say("I can see most of you. Let's begin.",3);}
+      else if(list.every(x=>x[1])){good+=dt;if(good>2000){done();say("I can see you. Let's begin.",3);}}
+      else{good=0;if(now-lastSay>8000){lastSay=now;const miss=list.find(x=>!x[1])[0];
+        say(!q?"I can't see you yet. Sit in front of the camera.":miss==="Feet"||miss==="Knees"?`I can't see your ${miss.toLowerCase()}. Move the camera back, or tilt it down.`:miss==="Head"?"I can't see your head. Tilt the camera up a little.":"I can't see both arms. Move back a little.",3);}}
+    };
+  });
+}
+
+async function doExercise(e,i){
+  run.skip=false;const x=db.ex[e.id],lv=LEVELS[x.level],goal=Math.max(3,Math.round(lv.reps*(run.feel==="tired"?.7:1)));
+  const res={id:e.id,level:x.level,goal,reps:{},range:{},done:0,tries:0,tracked:run.camera&&!e.guided};run.results.push(res);
+  const fig=side=>{for(const n of ["demoFig","sideFig"]){$(n).dataset.ex=e.id;$(n).dataset.side=side;}$("sideFig").style.visibility="visible";};
+  const sets=setsFor(e,x.level);fig(sets[0]);
+  $("demoName").textContent=e.name;$("demo").hidden=false;run.mark=null;$("which").textContent="";$("count").textContent="";$("of").textContent="";
+  await speak(`${i?"Next":"First"}: ${e.name.toLowerCase()}.`);await speak(e.say);await wait(e.guided?800:2500);
+  $("demo").hidden=true;
+  let got=0,asked=0;const peaks={};
+  for(let n=0;n<sets.length&&!run.skip;n++){
+    const side=sets[n];fig(side);
+    $("which").textContent=e.sided?`${side[0].toUpperCase()+side.slice(1)} ${e.limb}`:e.name;$("count").textContent="0";$("of").textContent=`of ${goal}`;
+    if(e.sided) await speak(n===2?`One more turn for your ${side} ${e.limb}.`:n===0?`${side[0].toUpperCase()+side.slice(1)} ${e.limb} first.`:`Now your ${side} ${e.limb}.`);
+    const out=(e.guided||!run.camera)?await guidedSet(e,side,goal,lv):await trackedSet(e,side,goal,lv);
+    res.reps[side]=(res.reps[side]||0)+out.reps;(peaks[side]=peaks[side]||[]).push(...out.peaks);if(!out.unseen){got+=Math.min(goal,out.reps);asked+=goal;} // a camera problem never lowers the score
+    res.tries+=out.tries;
+    run.mark=null;
+    if(n<sets.length-1&&!run.skip) await wait(1500);
+  }
+  for(const s in peaks) if(peaks[s].length) res.range[s]=Math.round(mean(peaks[s])*100);
+  res.done=run.skip?got/(goal*sets.length):asked?got/asked:0;run.skip=false;
+}
+/* The camera can't follow fingers or toes well, so these go by a steady spoken count. */
+async function guidedSet(e,side,goal,lv){
+  let n=0;await wait(500);
+  while(n<goal&&!run.skip){await wait(1800+lv.hold);if(run.skip)break;await wait(1700);if(run.skip)break;n++;$("count").textContent=n;await speakShort(String(n));}
+  return {reps:n,tries:n,peaks:[]};
+}
+async function speakShort(t){say(t,1,false);}
+
+function trackedSet(e,side,goal,lv){
+  const aim=targetFor(e,side),rc=new RepCounter({target:aim.t*(run.feel==="tired"?.9:1),hold:lv.hold});let learned=aim.known;
+  let rest=null,sp=1,buf=[],bufT=0,lean0=0,neck0=1,leanMs=0,hideMs=0,moved=0,tSet=null,nudges=0,lastTip=-1e9,tipAt={};
+  const word=e.sided?`${side} ${e.limb}`:"legs";
+  return new Promise((resolve,reject)=>{
+    const finish=unseen=>{run.frame=null;clearInterval(iv);resolve({unseen:unseen===true,reps:rc.reps,tries:rc.tries,peaks:rc.peaks.map(p=>clamp(p,0,1.2))});};
+    const iv=setInterval(()=>{if(run.stopped){run.frame=null;clearInterval(iv);reject(new Stopped());}else if(run.skip)finish();},60);
+    run.frame=(now,q,dt)=>{
+      if(tSet==null){tSet=moved=now;}
+      const tip=(k,text,gap=14000)=>{if(now-lastTip<5000||now-(tipAt[k]??-1e9)<gap)return false;lastTip=now;tipAt[k]=now;say(text,2);return true;};
+      const s=q&&(q[side]||q.left),sees=q&&e.needs.every(k=>e.sided?s[k].ok:q.left[k].ok&&q.right[k].ok);
+      if(!sees){hideMs+=dt||33;run.mark=null;moved=now;
+        if(hideMs>2000) tip("hide",q?`I can't see your ${word} very well. Sit where the camera can see you.`:"I can't see you. Are you still there?",9000);
+        if(hideMs>30000&&q){say(`I can't see your ${word} well enough. Let's move on.`,3);return finish(true);}
+        if(hideMs>25000&&!q){hideMs=0;pause("I lost sight of you, so I paused.");}
+        return;}
+      hideMs=0;const T=run.T,m=e.measure(q,s,T),neck=dist(s.ear,s.sh)/T;
+      if(rest==null){ // learn what "at rest" looks like
+        if(!buf.length){$("caption").textContent="Rest there for a moment.";bufT=now;}
+        buf.push([m,q.lean,neck,now]);while(now-buf[0][3]>1000)buf.shift();
+        const ms=buf.map(b=>b[0]).sort((x,y)=>x-y),still=ms.at(-1)-ms[0]<.15*e.span(median(ms)),late=now-bufT>5000;
+        if(now-bufT<900||(!still&&!late)) return;
+        rest=still?median(ms):ms[0];sp=e.span(rest);lean0=median(buf.map(b=>b[1]));neck0=median(buf.map(b=>b[2]))||1;moved=now;
+        say(`Go when you're ready. ${goal} times.`,3);return;
+      }
+      const f=(m-rest)/sp,evs=rc.update(f,now);
+      if(rc.state==="down"){if(Math.abs(rc.f)<.07)rest+=(m-rest)*.01;else if(rc.f<-.12)rest+=(m-rest)*.08;sp=e.span(rest);}
+      run.mark={ex:e,side,goal:e.goal(q,s,T,rest+rc.target*sp),state:rc.state,held:rc.held,hold:rc.hold};
+
+      for(const v of evs){
+        moved=now;
+        if(v.type==="reach"){if(rc.hold>=1000)say("Hold it.",1);else chime([740]);}
+        else if(v.type==="held"&&rc.hold>=1000) say("And slowly down.",1);
+        else if(v.type==="short") tip("short","Try to hold it a little longer at the top.");
+        else if(v.type==="stuck") tip("stuck","Bring it all the way back down.",7000);
+        else if(v.type==="partial"){
+          if(rc.tries-rc.reps>=goal+4){say("Good trying. That's enough for this one.",3);return finish();}
+          if(rc.missRow>=3){rc.missRow=0;rc.target=Math.max(e.minTarget||FLOOR,rc.target*.82);say("Good trying. I've made it a little easier.",2);lastTip=now;}
+          else tip("partial","Good try. Aim for the white ring.",9000);
+        }else if(v.type==="rep"){
+          $("count").textContent=v.n;
+          if(v.n>=goal){chime([660,880,1047]);say(`${v.n}. ${PRAISE[run.praise++%PRAISE.length]} That's all ${goal}.`,3);return finish();}
+          if(v.quick&&tip("quick","A bit slower. Nice and controlled."));
+          else say(goal-v.n===1?`${v.n}. Last one.`:goal-v.n===2?`${v.n}. Two more.`:v.n%3===0?`${v.n}. ${PRAISE[run.praise++%PRAISE.length]}`:String(v.n),1);
+        }
+        if(!learned&&rc.peaks.length>=3){learned=true;rc.target=clamp(median(rc.peaks)*.85,e.minTarget||FLOOR,1);}
+      }
+      // form checks
+      leanMs=Math.abs(q.lean-lean0)>12&&!e.standing?leanMs+dt:0;
+      if(leanMs>600) tip("lean",e.limb==="arm"?"Sit up tall. Let the arm do the work, not your back.":"Sit up tall. Try not to lean.");
+      if(e.tooHigh?.(m)) tip("high","That's high enough. Shoulder height is plenty.",8000);
+      if(e.limb==="arm"&&rc.state!=="down"&&neck<neck0*.6) tip("shrug","Let your shoulder relax down, away from your ear.",20000);
+      // gentle nudges when nothing happens
+      const idle=now-moved;
+      if(rc.state==="down"){
+        if(idle>10000&&nudges===0){nudges=1;say(e.nudge,2);}
+        else if(idle>22000&&nudges===1){nudges=2;rc.target=Math.max(e.minTarget||FLOOR,rc.target*.6);say(e.limb==="arm"&&side===weak()?`${SMALL} You can help with your ${strong()} hand.`:SMALL+" Try a little one.",2);}
+        else if(idle>45000){say("That's all right. We'll move on.",3);return finish();}
+        if(idle<500&&evs.length) nudges=0;
+      }else if(idle>20000){rc.state="down";rest=null;buf=[];}
+      if(now-tSet>240000){say("That's plenty for this one.",3);finish();}
+    };
+  });
+}
+async function rest(next){
+  $("which").textContent="Rest";$("of").textContent="seconds";run.mark=null;$("demoName").textContent="Rest. Next is "+next.name.toLowerCase();
+  for(const n of ["demoFig","sideFig"]){$(n).dataset.ex=next.id;$(n).dataset.side=strong();}$("demo").hidden=false;
+  await speak("Have a rest. Breathe.");
+  for(let s=run.feel==="tired"?40:25;s>0&&!run.skip;s--){$("count").textContent=s;await wait(1000);}
+  run.skip=false;
+}
+
+/* pause, pain, stop */
+function cover(kids){const c=$("cover");c.replaceChildren(...kids);c.hidden=false;c.querySelector("button")?.focus();}
+function pause(msg){
+  if(!run||run.over||run.paused) return;run.paused=true;
+  cover([h("h1",{},"Paused"),h("p",{style:"font-size:26px"},msg||"Take the time you need."),
+    h("div",{class:"row",style:"justify-content:center"},btn("Carry on","go big",resume),btn("Skip this exercise","",()=>{run.skip=true;resume();}),btn("I don't feel right","stop solid",()=>{run.away=true;run.stopped=true;run.paused=false;endSession();help();}))]);
+  say((msg||"Paused.")+(run.camera?` Raise your ${strong()} hand again to carry on.`:""),3,false);
+}
+function resume(){if(!run?.paused)return;run.paused=false;run.tPrev=null;$("cover").hidden=true;say("Here we go.",3);}
+function hurts(){
+  if(!run||run.over||run.paused) return;run.paused=true;const cur=run.results.at(-1);
+  if(cur&&!run.hurt.includes(cur.id)) run.hurt.push(cur.id);
+  cover([h("h1",{},"Stop there and rest"),h("p",{style:"font-size:26px;max-width:30em"},"Pain means stop. We'll leave this exercise."),
+    h("div",{class:"row",style:"justify-content:center"},btn("Go to the next exercise","go big",()=>{run.skip=true;resume();}),btn("Finish for today","",()=>{run.stopped=true;run.paused=false;}),btn("Pain in my chest, or I feel ill","stop solid",()=>{run.away=true;run.stopped=true;run.paused=false;endSession();help();}))]);
+  say("Stop there, and rest. We'll leave this exercise.",3,false);
+}
+function askStop(){
+  if(!run||run.over) return;run.paused=true;
+  cover([h("h1",{},"Stop for today?"),h("div",{class:"row",style:"justify-content:center"},btn("Yes, I'm done for today","go big",()=>{run.stopped=true;run.paused=false;}),btn("Keep going","",resume),btn("I don't feel right","stop solid",()=>{run.away=true;run.stopped=true;run.paused=false;endSession();help();}))]);
+}
+$("bPause").onclick=()=>run?.paused?resume():pause();$("bHurt").onclick=hurts;$("bStop").onclick=askStop;
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&!TEST)pause();});
+
+/* ============================================================ 8. SCREENS */
+function h(tag,attrs={},...kids){const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(v===true)e.setAttribute(k,"");else if(v!==false&&v!=null)e.setAttribute(k,v);}e.append(...kids.flat().filter(k=>k!=null&&k!==false));return e;}
+const btn=(t,cls,fn)=>h("button",{class:"btn "+(cls||""),onclick:fn},t);
+const fig=(id,side)=>h("canvas",{width:400,height:420,"data-ex":id,"data-side":side||weak(),"aria-hidden":"true",style:"object-fit:contain"});
+const day=t=>new Date(t).toDateString();
+const nice=t=>new Date(t).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+let page="today";
+function show(p){page=p;const m=$("main");document.querySelectorAll("header.top button").forEach(b=>b.dataset.go===p?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
+  m.replaceChildren(...[].concat(({today,progress,setup})[p]()));scrollTo(0,0);}
+document.querySelectorAll("header.top button").forEach(b=>b.onclick=()=>show(b.dataset.go));
+const screen=(...k)=>{$("main").replaceChildren(h("div",{class:"ask"},...k));scrollTo(0,0);};
+const say0=t=>{if(db.profile.voice&&!TEST)say(t,3,false);};
+
+function welcome(){
+  const pick=side=>{db.profile.weak=side;save();show("today");};
+  return h("div",{class:"ask"},h("h1",{},"Which side is weaker?"),h("div",{class:"choices"},btn("Left side","",()=>pick("left")),btn("Right side","",()=>pick("right"))),
+    h("div",{class:"note alert"},h("strong",{},"Check with your physical therapist first"),h("p",{},"This app helps with practice between visits. It can't examine you, and it can't catch you if you fall. The full list of exercises is in Setup.")),
+    h("p",{class:"soft"},"Your answers and progress are saved only in this browser, on this device."));
+}
+function today(){
+  if(!db.profile.weak) return welcome();
+  const hr=new Date().getHours(),hi=(hr<12?"Good morning":hr<18?"Good afternoon":"Good evening")+(db.profile.name?", "+db.profile.name:"");
+  const plan=pickPlan(db),last=db.sessions.at(-1),did=last&&day(last.at)===day(Date.now()),gap=last?Math.round((new Date(day(Date.now()))-new Date(day(last.at)))/864e5):0;
+  const line=!last?"Your first session is gentle and all seated. It takes about 10 minutes.":did?"You've done today's session. Rest is part of getting stronger.":gap>2?`It's been ${gap} days. A short session is a good way back in.`:"Ready when you are. It takes about 10 minutes.";
+  const mon=new Date();mon.setHours(0,0,0,0);mon.setDate(mon.getDate()-6);
+  const week=[...Array(7)].map((_,i)=>{const d=new Date(mon);d.setDate(d.getDate()+i);const done=db.sessions.some(s=>day(s.at)===day(d));return h("div",{class:(done?"done ":"")+(i===6?"now":"")},d.toLocaleDateString(undefined,{weekday:"short"}),h("i",{"aria-label":done?"done":"no session"},done?"✓":""));});
+  const slip=slipping(db),off=EX.filter(e=>db.ex[e.id].paused);
+  return h("div",{class:"today"},
+    h("div",{class:"lead"},h("h1",{},hi),h("p",{style:"font-size:25px"},line),
+      saveFailed&&h("div",{class:"note alert"},h("strong",{},"Progress isn't being saved"),h("p",{},"This browser is blocking storage. Open the app in Chrome or Edge, outside a private window.")),
+      slip.length>0&&h("div",{class:"note alert"},h("strong",{},"Tell your physical therapist"),h("p",{},`${slip.map(s=>s.name).join(" and ")}: your ${weak()} side has been moving less over the last three sessions than before. If this change came on suddenly, call 911.`)),
+      off.length>0&&h("div",{class:"note"},h("p",{},`${off.map(e=>e.name).join(", ")} ${off.length>1?"are":"is"} switched off because of pain. Your therapist can help decide when to turn ${off.length>1?"them":"it"} back on in Setup.`)),
+      plan.length?h("div",{class:"row"},btn(did?"Do another session":"Start today's session","go big",()=>checkIn({})),btn("Short one, 5 minutes","",()=>checkIn({size:2}))):h("p",{},"Every exercise is switched off. Turn some on in Setup."),
+      h("div",{},h("h3",{style:"margin-bottom:10px"},"Last 7 days"),h("div",{class:"week"},week))),
+    h("div",{class:"stack"},h("h2",{},"Today's exercises"),h("ol",{class:"plan"},plan.map(id=>h("li",{},fig(id),h("div",{},h("h3",{},exById[id].name),h("p",{class:"soft"},LEVELS[db.ex[id].level].text+(exById[id].sided?", each side":""))))))));
+}
+
+/* check-in: warning signs, energy today, is the room safe */
+function checkIn(opts){
+  screen(h("h1",{},"Do you have any of these right now?"),
+    h("ul",{},["New weakness or numbness, or a drooping face","New trouble speaking, seeing or understanding","A sudden, very bad headache","Chest pain, or trouble breathing","Feeling faint or dizzy"].map(t=>h("li",{},t))),
+    h("div",{class:"choices"},btn("No, none of these","go",()=>feel(opts)),btn("Yes","stop",help)));
+  say0("Before we start. Do you have any of these right now?");
+}
+function feel(opts){
+  const pick=f=>room({...opts,feel:f});
+  screen(h("h1",{},"How do you feel today?"),h("div",{class:"choices"},btn("Good","",()=>pick("good")),btn("Okay","",()=>pick("ok")),btn("Tired","",()=>pick("tired"))),h("p",{class:"soft"},"If you're tired, there will be fewer repeats and longer rests."));
+  say0("How do you feel today?");
+}
+function room(opts){
+  const stand=db.profile.standingOK&&EX.some(e=>e.standing&&db.ex[e.id].on&&!db.ex[e.id].paused);
+  const begin=helper=>startSession(pickPlan(db,{helper,size:opts.size||db.profile.size}),{feel:opts.feel});
+  screen(h("h1",{},"Get your spot ready"),
+    h("ul",{},["A solid chair with no wheels, its back against a wall","Shoes on, floor clear, nothing to trip over","Camera 6 to 8 feet away, so it sees you from head to feet","Your phone within reach"].map(t=>h("li",{},t))),
+    stand?h("div",{class:"stack"},h("h2",{},"Is someone right beside you to help you stand safely?"),h("div",{class:"choices"},btn("Yes, someone is here","go",()=>begin(true)),btn("No, keep it seated","",()=>begin(false))))
+      :h("div",{class:"row"},btn("I'm ready","go big",()=>begin(false))),
+    h("p",{class:"soft"},"Your browser will ask to use the camera. The video stays on this device and is not recorded."));
+  say0("Get your spot ready.");
+}
+function help(){
+  const p=db.profile;
+  screen(h("h1",{style:"color:var(--stop)"},"Don't exercise now. Sit down."),
+    h("p",{style:"font-size:28px"},h("strong",{},"Call 911 now")," if you have new weakness, a drooping face, new trouble speaking or seeing, a sudden bad headache, chest pain, trouble breathing, or you fainted."),
+    h("p",{style:"font-size:24px"},"Don't wait to see if it passes. Note the time it started."),
+    h("div",{class:"row"},h("a",{class:"btn stop solid",href:"tel:911",style:"text-decoration:none;display:inline-grid;place-items:center"},"Call 911"),
+      p.contactPhone&&h("a",{class:"btn",href:"tel:"+p.contactPhone.replace(/[^\d+]/g,""),style:"text-decoration:none;display:inline-grid;place-items:center"},`Call ${p.contactName||"family"}: ${p.contactPhone}`)),
+    h("p",{class:"soft"},"If this device can't make calls, use your phone."),
+    h("p",{},"If you only feel a little off, rest today and tell someone in your family."),h("div",{},btn("Back","plain",()=>show("today"))));
+  say("Don't exercise now. Sit down. If anything came on suddenly, call 9 1 1 now.",3,false);
+}
+
+function finish(r){
+  const s={at:r.t0,mins:Math.max(1,Math.round((Date.now()-r.t0)/60000)),feel:r.feel,camera:r.camera,results:r.results.filter(x=>x.done>0||x.tries>0||r.hurt.includes(x.id)),effort:"right",pain:{level:"none",where:[]}};
+  const effort=()=>{screen(h("h1",{},"How was that?"),h("div",{class:"choices"},...[["easy","Too easy"],["right","Just right"],["hard","Too hard"]].map(([k,t])=>btn(t,"",()=>{s.effort=k;pain();}))));say0("How was that?");};
+  const pain=()=>{screen(h("h1",{},"Did anything hurt?"),h("div",{class:"choices"},btn("No pain","go",()=>r.hurt.length?(s.pain={level:"little",where:[...r.hurt]},done()):done()),btn("A little","",()=>where("little")),btn("A lot","stop",()=>where("lot"))));say0("Did anything hurt?");};
+  const where=lv=>{s.pain={level:lv,where:[...r.hurt]};
+    const box=h("div",{class:"stack"},s.results.map(x=>h("label",{class:"tick",style:"font-size:26px"},h("input",{type:"checkbox",checked:r.hurt.includes(x.id),onchange:ev=>{const w=s.pain.where.filter(i=>i!==x.id);if(ev.target.checked)w.push(x.id);s.pain.where=w;}}),exById[x.id].name)));
+    screen(h("h1",{},"Which ones hurt?"),box,h("div",{},btn("Done","go big",done)));say0("Which ones hurt?");};
+  const done=()=>{
+    const before=structuredClone(db.sessions);db.sessions.push(s);const notes=decide(db,s);save();
+    const reps=s.results.reduce((a,x)=>a+Object.values(x.reps).reduce((p,q)=>p+q,0),0);
+    const wins=s.results.flatMap(x=>{const sd=exById[x.id].sided?weak():"both",v=x.range[sd],old=rangeHistory(before,x.id,sd).map(y=>y.v);return v!=null&&old.length>=2&&v>Math.max(...old)+2?[`Best yet: ${exById[x.id].name.toLowerCase()} on your ${sd==="both"?"legs":sd+" side"} reached ${v}% of the full movement.`]:[];});
+    const mv=EX.every(e=>e.standing||e.guided||db.ex[e.id].level>=3||!db.ex[e.id].on)&&!db.profile.standingOK;
+    screen(h("h1",{},`Well done${db.profile.name?", "+db.profile.name:""}.`),h("p",{style:"font-size:30px"},reps?`${reps} repeats in ${s.mins} minute${s.mins>1?"s":""}.`:"You showed up and you tried. That counts."),
+      ...wins.map(t=>h("div",{class:"note"},h("strong",{},t))),
+      notes.length>0&&h("div",{class:"stack"},h("h2",{},"Next time"),h("ul",{},notes.map(n=>h("li",{},n.text)))),
+      s.pain.level==="lot"&&h("div",{class:"note alert"},h("p",{},"Pain that is strong, or still there tomorrow, is worth a call to your physical therapist or doctor.")),
+      mv&&h("div",{class:"note"},h("p",{},"The seated exercises are going well. Ask your physical therapist if you're ready to add standing ones.")),
+      h("div",{},btn("Finish","go big",()=>show("today"))));
+    say0(`Well done. ${reps?reps+" repeats. ":""}${wins[0]||"Every bit counts."}`);
+  };
+  effort();
+}
+
+/* ---- progress ---- */
+let chartEx="armSide";
+function progress(){
+  const wrap=h("div",{class:"pages"});
+  if(!db.sessions.length) return h("div",{class:"ask"},h("h1",{},"Progress"),h("p",{style:"font-size:24px"},"After the first session, this page shows how far each side moves and how that changes over time."),h("div",{},btn("Go to today's session","go",()=>show("today"))));
+  const tracked=EX.filter(e=>!e.guided&&db.sessions.some(s=>s.results.some(r=>r.id===e.id&&Object.keys(r.range).length)));
+  if(tracked.length&&!tracked.some(e=>e.id===chartEx)) chartEx=tracked[0].id;
+  const holder=h("div",{class:"stack"}),paint=()=>holder.replaceChildren(chart(chartEx));
+  if(tracked.length) paint();
+  wrap.append(h("div",{class:"row",style:"justify-content:space-between"},h("h1",{},"Progress"),h("div",{class:"row noprint"},btn("Copy report for therapist","",async ev=>{const b=ev.currentTarget;try{await navigator.clipboard.writeText(report());b.textContent="Copied";}catch{b.textContent="Couldn't copy. Use Print.";}setTimeout(()=>b.textContent="Copy report for therapist",2500);}),btn("Print","",()=>window.print()))));
+  if(tracked.length) wrap.append(h("section",{class:"panel"},h("label",{class:"field",style:"max-width:420px"},"Exercise",h("select",{id:"chartEx",onchange:e=>{chartEx=e.target.value;paint();}},tracked.map(e=>h("option",{value:e.id,selected:e.id===chartEx},e.name)))),holder));
+  wrap.append(h("section",{class:"panel"},h("h2",{},"Sessions"),h("div",{class:"scroll"},h("table",{},h("thead",{},h("tr",{},...["Date","Minutes","Felt","Effort","Pain","Exercises finished"].map(t=>h("th",{},t)))),
+    h("tbody",{},db.sessions.slice(-30).reverse().map(s=>h("tr",{},h("td",{},nice(s.at)),h("td",{},String(s.mins)),h("td",{},({good:"Good",ok:"Okay",tired:"Tired"})[s.feel]||""),h("td",{},({easy:"Too easy",right:"Just right",hard:"Too hard"})[s.effort]),h("td",{},s.pain.level==="none"?"None":`${s.pain.level==="lot"?"A lot":"A little"}${s.pain.where.length?": "+s.pain.where.map(i=>exById[i].name).join(", "):""}`),h("td",{},s.results.map(r=>`${exById[r.id].name} ${Math.round(r.done*100)}%`).join(", ")))))))));
+  return wrap;
+}
+function chart(id){
+  const e=exById[id],series=e.sided?[[strong(),"var(--strong)",`${strong()} side (stronger)`],[weak(),"var(--weak)",`${weak()} side (weaker)`]]:[["both","var(--strong)","Both legs"]];
+  const rows=db.sessions.flatMap(s=>s.results.filter(r=>r.id===id&&Object.keys(r.range).length).map(r=>({at:s.at,range:r.range,level:r.level}))).slice(-24);
+  const W=900,H=330,l=62,rt=24,t=16,b=44,X=i=>rows.length<2?(l+W-rt)/2:l+18+(W-rt-l-36)*i/(rows.length-1),Y=v=>t+(H-t-b)*(1-v/120);
+  const ns="http://www.w3.org/2000/svg",S=(n,a,txt)=>{const x=document.createElementNS(ns,n);for(const k in a)x.setAttribute(k,a[k]);if(txt!=null)x.textContent=txt;return x;};
+  const svg=S("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":`${e.name}: how far each side moves, by session. Same numbers in the table below.`});
+  for(const v of [0,25,50,75,100]){svg.append(S("line",{x1:l,x2:W-rt,y1:Y(v),y2:Y(v),stroke:v?"#E1E8ED":"#A9B8C4"}),S("text",{x:l-10,y:Y(v)+6,"text-anchor":"end","font-size":17,fill:"#465C70"},v+"%"));}
+  const every=Math.ceil(rows.length/6);rows.forEach((r,i)=>{if(i%every===0)svg.append(S("text",{x:X(i),y:H-14,"text-anchor":"middle","font-size":17,fill:"#465C70"},new Date(r.at).toLocaleDateString(undefined,{month:"short",day:"numeric"})));});
+  const cross=S("line",{y1:t,y2:H-b,stroke:"#465C70",visibility:"hidden"});svg.append(cross);
+  for(const [k,col] of series){const pts=rows.map((r,i)=>r.range[k]==null?null:[X(i),Y(Math.min(120,r.range[k]))]).filter(Boolean);
+    svg.append(S("polyline",{points:pts.map(p=>p.join()).join(" "),fill:"none","stroke-width":2.5,"stroke-linejoin":"round",style:`stroke:${col}`}));pts.forEach((p,i)=>{if(rows.length<=10||i===pts.length-1)svg.append(S("circle",{cx:p[0],cy:p[1],r:6,stroke:"#fff","stroke-width":2,style:`fill:${col}`}));});}
+  const tip=h("div",{class:"tip",hidden:true}),box=h("div",{class:"chart"},svg,tip);
+  const move=ev=>{const R=svg.getBoundingClientRect(),x=(ev.clientX-R.left)/R.width*W;let i=0;rows.forEach((_,j)=>{if(Math.abs(X(j)-x)<Math.abs(X(i)-x))i=j;});
+    cross.setAttribute("x1",X(i));cross.setAttribute("x2",X(i));cross.setAttribute("visibility","visible");tip.hidden=false;
+    tip.replaceChildren(h("strong",{},nice(rows[i].at)),...series.map(([k,,n])=>h("div",{},`${n}: ${rows[i].range[k]??"–"}%`)));
+    const px=X(i)/W*R.width;tip.style.top="8px";tip.style.left=(px>R.width/2?px-tip.offsetWidth-12:px+12)+"px";};
+  svg.addEventListener("pointermove",move);svg.addEventListener("pointerleave",()=>{tip.hidden=true;cross.setAttribute("visibility","hidden");});
+  const cap=s=>s[0].toUpperCase()+s.slice(1);
+  return h("div",{class:"stack"},h("p",{},`How far you move, on average, each session. 100% is ${e.full}.`),series.length>1&&h("div",{class:"key"},series.map(([,c,n])=>h("span",{style:`--c:${c}`},cap(n)))),box,
+    h("details",{},h("summary",{},"Show the numbers"),h("div",{class:"scroll"},h("table",{},h("thead",{},h("tr",{},h("th",{},"Date"),h("th",{},"Level"),...series.map(s=>h("th",{},cap(s[2]))))),h("tbody",{},[...rows].reverse().map(r=>h("tr",{},h("td",{},nice(r.at)),h("td",{},String(r.level)),...series.map(([k])=>h("td",{},r.range[k]==null?"–":r.range[k]+"%")))))))),
+    h("p",{class:"soft small"},"These are camera estimates. They are good for spotting a trend, not for exact measurements."));
+}
+function report(){
+  const L=["Home exercise report",`Weaker side: ${weak()}. Sessions recorded: ${db.sessions.length}.`,"Range is a camera estimate: percent of a full movement.",""];
+  for(const e of EX){const x=db.ex[e.id];if(!x.on&&!x.paused)continue;L.push(`${e.name}: level ${x.level} (${LEVELS[x.level].text})${x.paused?", SWITCHED OFF BECAUSE OF PAIN":""}`);
+    for(const s of e.sided?[strong(),weak()]:["both"]){const r=rangeHistory(db.sessions,e.id,s).map(y=>y.v);if(r.length)L.push(`  ${s}: first ${r[0]}%, latest ${r.at(-1)}%, best ${Math.max(...r)}%`);}}
+  L.push("","Recent sessions:");for(const s of db.sessions.slice(-14))L.push(`${nice(s.at)}: ${s.mins} min, felt ${s.feel}, effort ${s.effort}, pain ${s.pain.level}${s.pain.where.length?" ("+s.pain.where.map(i=>exById[i].name).join(", ")+")":""}`);
+  return L.join("\n");
+}
+
+/* ---- setup ---- */
+function setup(){
+  const p=db.profile,set=(k,v)=>{p[k]=v;save();};
+  const text=(k,label,type="text")=>h("label",{class:"field"},label,h("input",{id:"f-"+k,type,value:p[k],onchange:e=>set(k,e.target.value.trim())}));
+  const sel=(k,label,opts,num)=>h("label",{class:"field"},label,h("select",{id:"f-"+k,onchange:e=>set(k,num?+e.target.value:e.target.value)},opts.map(([v,t])=>h("option",{value:v,selected:String(p[k])===String(v)},t))));
+  const times=h("div",{class:"row"}),drawTimes=()=>times.replaceChildren(...p.times.map((t,i)=>h("span",{class:"row",style:"gap:4px"},h("label",{class:"field"},h("span",{},"Time "+(i+1)),h("input",{type:"time",id:"time"+i,value:t,onchange:e=>{if(e.target.value){p.times[i]=e.target.value;save();}}})),p.times.length>1&&btn("Remove","plain",()=>{p.times.splice(i,1);save();drawTimes();}))),p.times.length<4&&btn("Add a time","",()=>{p.times.push("15:00");save();drawTimes();}));drawTimes();
+  const rows=EX.map(e=>{const x=db.ex[e.id];return h("tr",{},h("td",{},h("label",{class:"tick"},h("input",{type:"checkbox",id:"on-"+e.id,checked:x.on&&!x.paused,disabled:e.standing&&!p.standingOK,onchange:ev=>{x.on=ev.target.checked;x.paused=false;save();show("setup");}}),h("span",{},h("strong",{},e.name),h("br"),h("span",{class:"soft small"},e.say)))),
+    h("td",{},h("select",{id:"lv-"+e.id,"aria-label":"Level for "+e.name,onchange:ev=>{x.level=+ev.target.value;x.good=x.bad=0;save();}},[1,2,3,4,5].map(n=>h("option",{value:n,selected:n===x.level},`${n}: ${LEVELS[n].text}`)))),
+    h("td",{},x.paused?h("span",{class:"pill warn"},"Off: pain"):e.standing?h("span",{class:"pill"},"Standing"):e.guided?h("span",{class:"pill"},"Follow along"):h("span",{class:"pill"},"Camera counts")));});
+  const vs=voices();
+  return h("div",{class:"pages"},h("h1",{},"Setup for family and therapist"),
+    h("div",{class:"note alert"},h("strong",{},"Show this list to your physical therapist before the first session."),h("p",{},"They know your shoulders, your balance and your blood pressure. This app helps with practice between visits. It can't examine you, and it can't catch you if you fall.")),
+    h("section",{class:"panel"},h("h2",{},"Exercises"),
+      h("label",{class:"tick"},h("input",{type:"checkbox",id:"standingOK",checked:p.standingOK,onchange:e=>{set("standingOK",e.target.checked);show("setup");}}),h("span",{},h("strong",{},"Your physical therapist has approved standing exercises."),h("br"),h("span",{class:"soft small"},"They will only be offered on days when you say someone is beside you."))),
+      h("div",{class:"scroll"},h("table",{},h("thead",{},h("tr",{},h("th",{},"Exercise"),h("th",{},"Level now"),h("th",{},""))),h("tbody",{},rows))),
+      h("p",{class:"soft small"},"Levels change by themselves: up after about three good sessions, down after two hard ones or any pain. You can set them by hand here.")),
+    h("section",{class:"panel"},h("h2",{},"About you"),h("div",{class:"fields"},text("name","What should the app call you?"),sel("weak","Weaker side",[...(p.weak?[]:[["","Choose a side"]]),["right","Right"],["left","Left"]]),sel("size","Exercises in a full session",[[3,"3"],[4,"4"],[5,"5"],[6,"6"]],true),text("contactName","Family contact"),text("contactPhone","Their phone number","tel"))),
+    h("section",{class:"panel"},h("h2",{},"Reminders"),times,h("p",{},"While this page is open, it chimes and speaks at these times if you haven't done a session yet. For a reminder when it is closed, add the calendar file to your phone's calendar."),h("div",{},btn("Get calendar reminders","",()=>download("exercise-reminders.ics",ics(),"text/calendar")))),
+    h("section",{class:"panel"},h("h2",{},"Voice"),h("label",{class:"tick"},h("input",{type:"checkbox",id:"voice",checked:p.voice,onchange:e=>set("voice",e.target.checked)}),h("span",{},"Speak instructions out loud. The words always show on the screen too.")),
+      h("div",{class:"fields"},sel("rate","Speed",[[.75,"Slow"],[.9,"Relaxed"],[1.05,"Normal"]],true),vs.length>0&&sel("voiceName","Voice",[["","Best available"],...vs.map(v=>[v.name,v.name.replace(/^Microsoft /,"").replace(/ Online.*$/,"")])])),h("div",{},btn("Try the voice","",()=>say("Hello. Lift your knee up, then lower it slowly.",3,false)))),
+    h("section",{class:"panel"},h("h2",{},"Saved progress"),h("p",{},"Everything is saved in this browser on this device. Clearing the browser's data erases it, so keep a copy now and then."),
+      h("div",{class:"row"},btn("Save a copy","",()=>download("steady-on-backup.json",JSON.stringify(db,null,1),"application/json")),h("label",{class:"field"},"Load a saved copy",h("input",{type:"file",id:"restore",accept:".json,application/json",onchange:async e=>{const out=$("restoreMsg");try{const j=JSON.parse(await e.target.files[0].text());if(!j.profile||!Array.isArray(j.sessions))throw 0;db=merge(j);save();show("setup");$("restoreMsg").textContent=`Loaded ${db.sessions.length} sessions.`;}catch{out.textContent="That file isn't a Steady On copy.";}}}))),h("p",{id:"restoreMsg",role:"status"})));
+}
+function ics(){
+  const z=n=>String(n).padStart(2,"0"),d=new Date(),ymd=`${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}`,stamp=d.toISOString().replace(/[-:]|\.\d+/g,"");
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Steady On//EN",...db.profile.times.flatMap((t,i)=>{const [hh,mm]=t.split(":").map(Number),e=new Date(2000,0,1,hh,mm+15);
+    return ["BEGIN:VEVENT",`UID:steady-on-${i}-${stamp}`,`DTSTAMP:${stamp}`,`DTSTART:${ymd}T${z(hh)}${z(mm)}00`,`DTEND:${ymd}T${z(e.getHours())}${z(e.getMinutes())}00`,"RRULE:FREQ=DAILY","SUMMARY:Time for your exercises","DESCRIPTION:Open Steady On. A short session counts.","BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Time for your exercises","TRIGGER:PT0M","END:VALARM","END:VEVENT"];}),"END:VCALENDAR",""].join("\r\n");
+}
+function download(name,text,type){const a=h("a",{href:URL.createObjectURL(new Blob([text],{type})),download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
+
+/* ---- reminder while the page is open ---- */
+let remindedAt="";
+setInterval(()=>{
+  const d=new Date(),t=`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`,k=d.toDateString()+t;
+  const last=db.sessions.at(-1);if((run&&!run.over)||remindedAt===k||!db.profile.times.includes(t)||(last&&day(last.at)===day(d)))return;
+  remindedAt=k;if(page!=="setup")show("today");chime([523,659,784,1047]);document.title="Time to move! Steady On";
+  setTimeout(()=>say(`${db.profile.name?db.profile.name+", it's":"It's"} time for your exercises. Even a short one counts.`,3,false),900);
+  setTimeout(()=>document.title="Steady On",300000);
+},15000);
+
+show("today");
+window.app={EX,exById,RepCounter,decide,slipping,pickPlan,toPose,fresh,merge,loadTracker,startSession,ics,report,show,get db(){return db;},set db(v){db=v;},get run(){return run;}};
+</script>
+</body>
+</html>
