@@ -10,7 +10,7 @@ It shows each exercise with a moving figure, gives spoken instructions, and uses
 2. Choose the weaker side.
 3. Go through the exercise list in Setup with a physical therapist before the first session.
 
-A session has a short warm-up, the exercises with rests between them, and a cool-down. Setup also has reminders, a message from family, a camera check, and a way to save a copy of everything or move it to another device.
+A session has a short warm-up, the exercises with rests between them, and a cool-down. The page opens with a short sunrise, which a tap or any key skips and Setup can switch off. Setup also has reminders, a message from family, a camera check, and a way to save a copy of everything or move it to another device.
 
 After one full session with the internet on, the page can also open and track without it.
 
