@@ -414,6 +414,7 @@ input[role=switch]:disabled{opacity:.4;cursor:not-allowed}
 }
 @media (max-width:860px){html[data-text="2"] .room{max-width:250px;align-self:center}}
 @media (max-width:360px),(max-height:620px){.room{max-width:290px;align-self:center}.cover .badge{width:52px;height:52px}.cover .badge .ic{width:30px;height:30px}.cover .say{gap:8px;padding-block:10px}.ready{gap:7px}.choices .btn{min-height:80px}}
+@media (max-width:360px){html[data-text="2"] .cover .badge{display:none}html[data-text="2"] .sizes{gap:6px}html[data-text="2"] .sizes .btn{font-size:.8125rem;padding-inline:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 @media print{header.top,.noprint{display:none!important} html{font-size:12px!important} body{background:#fff;padding:0;font-size:1rem;line-height:1.35} .page{padding:0;max-width:none} .card,.rows{box-shadow:none;padding:0} .enter>*{animation:none} .onpaper:not(:empty){display:block} .page:has(.report)>h1,.report .now3 tbody th::before{display:none} .report{gap:10px} .report .exname th{padding-top:6px} .report .exname~tr :is(th,td){padding-block:1px} .report .exname~tr:last-child :is(th,td){padding-bottom:6px} .report tbody,.log li{break-inside:avoid} .report summary .ic,.report summary .end{display:none} .report summary{break-after:avoid;min-height:0;margin:0} .report .exname span{display:inline;margin-left:10px} .report .ses{grid-template-columns:1fr 1fr;gap:4px 40px} .log{grid-template-columns:1fr 1fr;gap:4px 40px}}
 </style>
@@ -1798,7 +1799,7 @@ function screenPage(){
   const p=db.profile,size=SIZE.map((t,i)=>btn(h("b",{style:`font-size:${[1.375,1.75,2.125][i]}rem`},"A"),"",()=>{put("text",i);setSize();again("size"+i);}));
   size.forEach((b,i)=>{b.id="size"+i;b.setAttribute("aria-pressed",String((+p.text||0)===i));b.append(SIZE[i]);});
   return sub("Text and screen",card(h("h2",{},"Text size"),h("div",{class:"sizes"},size)),
-    card(sel("countSide","On a wide screen, show the count on the",[["right","Right"],["left","Left"]]),sel("film","Sunrise when the app opens",[["","Play it each time"],["off","Go straight in"]]),btn("Play the sunrise","",replay,"play")),
+    card(sel("countSide","Count on a wide screen",[["right","On the right"],["left","On the left"]]),sel("film","Sunrise when the app opens",[["","Play it each time"],["off","Go straight in"]]),btn("Play the sunrise","",replay,"play")),
     h("div",{id:"installBox",hidden:!installer},btn("Install it on this device","",async()=>{const i=installer;if(!i)return;installer=null;i.prompt();await i.userChoice;$("installBox")&&($("installBox").hidden=true);},"save")));
 }
 function cameraPage(){
