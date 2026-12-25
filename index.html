@@ -250,7 +250,7 @@ summary .end{transition:transform .2s}
 details[open]>summary .end{transform:rotate(90deg)}
 .ses{list-style:none;margin:0;padding:0 18px 16px;display:grid;gap:6px;font-size:1rem}
 .ses li{display:flex;justify-content:space-between;gap:14px;color:var(--soft)}
-.ses li b{font-weight:500;color:var(--ink)}
+.ses li b{font-weight:500;color:var(--ink);flex:none;max-width:60%;text-align:right}
 .chart{position:relative}
 .chart svg{width:100%;height:auto;display:block}
 .tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;padding:10px 14px;border-radius:12px;font-size:1rem;white-space:nowrap}
@@ -259,7 +259,21 @@ details[open]>summary .end{transform:rotate(90deg)}
 .now3 thead th{border:0;padding-top:0;color:var(--soft);font-weight:500;font-size:1rem}
 .now3 th:first-child{text-align:left}
 .now3 tbody th::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);margin-right:9px;vertical-align:-1px}
-.paper{white-space:pre-wrap;font:400 1rem/1.5 var(--font);margin:0;overflow-wrap:anywhere}
+.report{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.report h2,.report h3{margin:0}
+.report h3{font-size:1.125rem}
+.report p{margin:4px 0 0}
+.report .ses{padding:10px 0 0}
+.report .exname th{padding:16px 4px 2px;font-weight:700}
+.report .exname th::before{display:none}
+.report .exname span{display:block;font-weight:400;font-size:1rem}
+.report .exname~tr :is(th,td){border:0;padding-block:5px;font-weight:500}
+.report .exname~tr:last-child :is(th,td){padding-bottom:14px}
+.report summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;margin-block:-8px}
+.log{list-style:none;margin:0;padding:8px 0 0;display:grid;gap:12px;font-size:1rem}
+.log b{display:block;font-weight:600}
+.typed{white-space:pre-wrap;overflow-wrap:anywhere}
+.onpaper{display:none}
 
 /* setup */
 label.field{display:flex;flex-direction:column;gap:7px;font-weight:600;min-width:0;max-width:100%}
@@ -401,7 +415,7 @@ input[role=switch]:disabled{opacity:.4;cursor:not-allowed}
 @media (max-width:860px){html[data-text="2"] .room{max-width:250px;align-self:center}}
 @media (max-width:360px),(max-height:620px){.room{max-width:290px;align-self:center}.cover .badge{width:52px;height:52px}.cover .badge .ic{width:30px;height:30px}.cover .say{gap:8px;padding-block:10px}.ready{gap:7px}.choices .btn{min-height:80px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-@media print{header.top,.noprint{display:none!important} body{background:#fff;padding:0;font-size:12pt} .page{padding:0;max-width:none} .card,.rows{box-shadow:none;padding:0} .enter>*{animation:none}}
+@media print{header.top,.noprint{display:none!important} html{font-size:12px!important} body{background:#fff;padding:0;font-size:1rem;line-height:1.35} .page{padding:0;max-width:none} .card,.rows{box-shadow:none;padding:0} .enter>*{animation:none} .onpaper:not(:empty){display:block} .page:has(.report)>h1,.report .now3 tbody th::before{display:none} .report{gap:10px} .report .exname th{padding-top:6px} .report .exname~tr :is(th,td){padding-block:1px} .report .exname~tr:last-child :is(th,td){padding-bottom:6px} .report tbody,.log li{break-inside:avoid} .report summary .ic,.report summary .end{display:none} .report summary{break-after:avoid;min-height:0;margin:0} .report .exname span{display:inline;margin-left:10px} .report .ses{grid-template-columns:1fr 1fr;gap:4px 40px} .log{grid-template-columns:1fr 1fr;gap:4px 40px}}
 </style>
 </head>
 <body>
@@ -1681,13 +1695,29 @@ function chart(id){
     h("p",{class:"soft small"},`100% is ${e.full}. These are camera estimates, good for spotting a trend.`)];
 }
 function therapist(){
-  const paper=h("pre",{class:"paper"},report());
+  const S=db.sessions,sides=e=>e.sided?[[strong(),"var(--strong)",cap(strong())],[weak(),"var(--weak)",cap(weak())]]:[["both","var(--strong)",`Both ${e.limb}s`]],hist=(e,k)=>rangeHistory(S,e.id,k).map(y=>y.v);
+  const mine=EX.filter(e=>db.ex[e.id].on||db.ex[e.id].paused),seen=mine.filter(e=>sides(e).some(([k])=>hist(e,k).length)),rest=mine.filter(e=>!seen.includes(e)),how=e=>db.ex[e.id].paused?"Off because it hurt":LEVELS[db.ex[e.id].level].text;
+  const span=[...new Set([S[0],S.at(-1)].filter(Boolean).map(x=>new Date(x.at).toLocaleDateString(undefined,{month:"short",day:"numeric"}).replace(" ","\u00a0")))].join(" to "),last=newest().slice(0,14);
+  const asked=h("section",{class:"onpaper"}),ask=()=>{const t=db.notes.trim();asked.replaceChildren(...t?[h("h3",{},"Notes and questions"),h("p",{class:"typed"},t)]:[]);};ask();
+  const paper=h("section",{class:"card report"},
+    h("div",{},h("h2",{},"Home exercise report"),h("p",{class:"soft"},[`Weaker side: ${weak()}`,S.length&&count(S.length,"session"),span].filter(Boolean).join(". ")+".")),
+    asked,
+    seen.length>0&&h("table",{class:"now3"},h("thead",{},h("tr",{},h("th",{},"Movement"),...["First","Latest","Best"].map(t=>h("th",{scope:"col"},t)))),
+      seen.map(e=>h("tbody",{},h("tr",{class:"exname"},h("th",{colspan:4,scope:"rowgroup"},e.name,h("span",{class:"soft"},how(e)))),sides(e).map(([k,c,n])=>{const v=hist(e,k);return h("tr",{},h("th",{scope:"row",style:`--c:${c}`},n),(v.length?[v[0],v.at(-1),Math.max(...v)].map(x=>x+"%"):["–","–","–"]).map(x=>h("td",{},x)));})))),
+    seen.length>0&&h("p",{class:"soft small"},"Percent of a full movement, estimated by the camera."),
+    rest.length>0&&h("div",{},h("h3",{},"Counted, not measured"),h("ul",{class:"ses"},rest.map(e=>h("li",{},e.name,h("b",{},how(e)))))),
+    last.length>0&&h("details",{id:"recent"},h("summary",{},h("h3",{},last.length>1?`Last ${last.length} sessions`:"Last session"),end()),
+      h("ul",{class:"log"},last.map(x=>h("li",{},h("b",{},`${nice(x.at)}, ${count(x.mins,"minute")}`),h("span",{class:"soft"},x.unwell?"Stopped early, feeling unwell":cap([FELT[x.feel],EFFORT[x.effort],painIn(x)].filter(Boolean).join(", "))))))));
   const copy=btn("Copy","",async()=>{try{await navigator.clipboard.writeText(report());copy.lastChild.textContent="Copied";}catch{copy.lastChild.textContent="Couldn't copy";}setTimeout(()=>copy.lastChild.textContent="Copy",2500);});
   return sub("For your therapist",
-    h("label",{class:"field noprint"},h("span",{},"Your notes and questions"),h("textarea",{id:"notes",rows:3,oninput:e=>{db.notes=e.target.value;save();paper.textContent=report();}},db.notes)),
+    h("label",{class:"field noprint"},h("span",{},"Your notes and questions"),h("textarea",{id:"notes",rows:3,oninput:e=>{db.notes=e.target.value;save();ask();}},db.notes)),
     h("div",{class:"line-up noprint"},navigator.share&&btn("Send","go",()=>navigator.share({title:"Exercise report",text:report()}).catch(()=>{}),"share"),copy,btn("Print","",()=>print())),
-    card(paper));
+    paper);
 }
+/* the sessions are folded away on the screen, but always on paper */
+let folded=null;
+addEventListener("beforeprint",()=>{const d=$("recent");if(d&&!d.open){folded=d;d.open=true;}});
+addEventListener("afterprint",()=>{if(folded)folded.open=false;folded=null;});
 function report(){
   const L=["Home exercise report",`Weaker side: ${weak()}. Sessions recorded: ${db.sessions.length}.`,"Range is a camera estimate: percent of a full movement.",""];
   for(const e of EX){const x=db.ex[e.id];if(!x.on&&!x.paused)continue;L.push(`${e.name}: level ${x.level} (${LEVELS[x.level].text})${x.paused?", SWITCHED OFF BECAUSE OF PAIN":""}`);
