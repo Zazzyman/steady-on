@@ -1005,7 +1005,14 @@ async function openCamera(){
   stream.getVideoTracks()[0].onended=()=>cameraLost(); // unplugged, or taken by another app
   cam().srcObject=stream; await cam().play(); countFrames(stream);
 }
-/* The video clock keeps running when a camera freezes, so go by the pictures that really arrive. */
+/* The video clock keeps running when a camera freezes, so go by the pictures that really arrive. Browsers sometimes stop announcing them
+   while the camera is fine, so before calling it frozen, look at the picture itself: a live one is never exactly the same twice. */
+const dots=h("canvas",{width:48,height:36}),eye=dots.getContext("2d",{willReadFrequently:true});let print=0,checkedAt=-1e9;eye.imageSmoothingEnabled=false;
+function moving(v,now){
+  if(now-checkedAt<700) return false;const first=now-checkedAt>2500;checkedAt=now;eye.drawImage(v,0,0,48,36);
+  const d=eye.getImageData(0,0,48,36).data;let n=0;for(let i=0;i<d.length;i++)n=(n*31+d[i])|0;
+  const same=n===print;print=n;return !first&&!same;
+}
 function countFrames(st){
   const v=cam();if(!v.requestVideoFrameCallback) return;
   const tick=()=>{if(stream!==st)return;if(run)run.frameAt=performance.now();v.requestVideoFrameCallback(tick);};v.requestVideoFrameCallback(tick);
@@ -1128,6 +1135,7 @@ function loop(){
       }
       if(now-(r.stepAt||now)>1000) r.frameAt=r.frameAt&&now; // the computer was busy, not the camera
       r.stepAt=performance.now();
+      if(r.frameAt&&now-r.frameAt>1000&&v.readyState>=2&&moving(v,now)) r.frameAt=now;
       if(r.frameAt&&!r.paused&&!document.hidden&&now-r.frameAt>6000) cameraLost(); // the picture froze
     }
     if(newFrame){

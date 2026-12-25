@@ -3,7 +3,7 @@
    Body tracking and fonts: fixed versions, so the saved copy is used once there is one.
    Camera video never passes through here. */
 "use strict";
-const PAGE = "steady-on-page-7", PARTS = "steady-on-parts-1";
+const PAGE = "steady-on-page-8", PARTS = "steady-on-parts-1";
 const CORE = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 const FIXED = [
   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/",
