@@ -595,21 +595,46 @@ function merge(saved){
   if(!Array.isArray(d.profile.times)||!d.profile.times.length) d.profile.times=["10:00"];
   return d;
 }
+/* The app can be open twice on one phone, in the browser and from the home screen. This takes what the other copy saved into this one,
+   piece by piece. "base" is what both started from. Records are matched by id and time, and whatever this copy changed itself is kept. */
+const alike=(a,b)=>JSON.stringify(a)===JSON.stringify(b),plain=x=>!!x&&typeof x==="object"&&!Array.isArray(x),tagOf=x=>!plain(x)||(x.id==null&&x.at==null)?null:x.id==null?`|${x.at}|${x.text??""}`:`${x.id}|${x.at??""}`,records=l=>Array.isArray(l)&&l.every(x=>tagOf(x)!=null);
+function takeOver(base,mine,theirs){
+  for(const k of new Set([...Object.keys(mine),...Object.keys(theirs)])){
+    const b=base?.[k],m=mine[k],t=theirs[k]; if(alike(m,t)||alike(b,t)) continue;
+    if(plain(m)&&plain(t)) takeOver(plain(b)?b:{},m,t);
+    else if(records(m)&&records(t)&&(b==null||records(b))){
+      const was=new Map((b||[]).map(x=>[tagOf(x),x])),its=new Map(t.map(x=>[tagOf(x),x])),had=new Map(m.map(x=>[tagOf(x),x]));
+      for(let i=m.length-1;i>=0;i--){ const g=tagOf(m[i]); if(was.has(g)&&!its.has(g)&&alike(was.get(g),m[i])) m.splice(i,1); }
+      for(const [g,x] of its){ if(had.has(g)) takeOver(was.get(g)||{},had.get(g),x); else if(!was.has(g)) m.push(x); }
+      if(m.every(x=>x.at!=null)) m.sort((x,y)=>x.at-y.at);
+    }
+    else if(alike(m,b)){ if(t===undefined) delete mine[k]; else mine[k]=t; }
+  }
+  return mine;
+}
 /* A file from another version, or a damaged one, must never stop the app from opening. */
 let clips=[];
 const okSession=s=>!!s&&Number.isFinite(s.at)&&Array.isArray(s.results);
 const tidySession=s=>({mins:1,feel:"",effort:"right",...s,pain:{level:s.pain?.level||"none",where:(s.pain?.where||[]).filter(i=>exById[i])},
   results:s.results.filter(r=>r&&exById[r.id]).map(r=>({done:0,tries:0,...r,reps:r.reps||{},range:r.range||{}}))});
 let db; const TEST=location.hash==="#test";
-try{db=merge(TEST?null:JSON.parse(localStorage.getItem(KEY)));}catch{db=fresh();}
+let seen=null,elsewhere=null; // the saved text this copy last read or wrote, and a session still going in another copy
+const read=()=>{try{return TEST?null:localStorage.getItem(KEY);}catch{return seen;}},unpack=t=>{try{return merge(JSON.parse(t));}catch{return null;}};
+seen=read();db=unpack(seen)||fresh();
+/* If the app is open in another tab or from the home screen too, take in what was saved there. True when something new came in. */
+function takeIn(){
+  const now=read();if(now===seen||now==null) return false;
+  const was=unpack(seen)||fresh(),its=unpack(now);seen=now;if(!its) return false;
+  const mine=db.draft,other=its.draft;was.draft=its.draft=db.draft=null;takeOver(was,db,its);db.draft=mine;elsewhere=other&&other.at!==mine?.at&&!db.sessions.some(s=>s.at===other.at)?other:null;return true; // a finished session is never put back
+}
 let saveFailed=false;
 /* A session is kept as a draft from its first exercise, so closing the page or tapping the menu can't lose it. */
 function settle(){
-  const s=db.draft; if(!s) return; db.draft=null;
+  const s=db.draft; if(!s) return; db.draft=null; if(db.sessions.some(x=>x.at===s.at)) return save(); // already counted
   if(s.hurt?.length&&s.pain.level==="none") s.pain={level:"little",where:s.hurt.filter(i=>exById[i])};
   db.sessions.push(s);decide(db,s);save();
 }
-function save(){ if(TEST) return; try{localStorage.setItem(KEY,JSON.stringify(db));saveFailed=false;}catch{saveFailed=true;} }
+function save(){ if(TEST) return; takeIn(); try{const t=JSON.stringify(elsewhere&&!db.draft?{...db,draft:elsewhere}:db);localStorage.setItem(KEY,t);seen=t;saveFailed=false;}catch{saveFailed=true;} }
 
 const other=s=>s==="right"?"left":"right";
 const weak=()=>db.profile.weak||"right", strong=()=>other(weak());
@@ -1447,11 +1472,13 @@ function show(p,{back=false,keep=false}={}){
 /* The app can sit open for hours or overnight. When it's looked at again, Today and Progress are brought up to date. */
 let drawn=Date.now();
 function catchUp(){
-  if(document.hidden||(run&&!run.over)||!["today","progress"].includes(page)||!db.profile.weak) return;
-  const newDay=day(drawn)!==day(Date.now());if(newDay) picked=null;
-  if(newDay||Date.now()-drawn>6e5) show(page,{keep:!newDay});
+  if(document.hidden||(run&&!run.over)) return;
+  const news=takeIn();loadClips();if(news) setSize();
+  if(!page||page==="flow"||(!db.profile.weak&&!news)) return;
+  const newDay=day(drawn)!==day(Date.now()),live=["today","progress"].includes(page);if(newDay) picked=null;
+  if(live&&(newDay||Date.now()-drawn>6e5)||news&&!document.activeElement?.matches("input,textarea,select")) show(page,{keep:!newDay||!live});
 }
-document.addEventListener("visibilitychange",catchUp);addEventListener("pageshow",catchUp);
+document.addEventListener("visibilitychange",catchUp);addEventListener("pageshow",catchUp);addEventListener("storage",catchUp);
 document.querySelectorAll("header.top button").forEach(b=>{b.prepend(icon(b.dataset.go));b.onclick=()=>show(b.dataset.go);});
 for(const [id,n] of [["bPause","pause"],["bHurt","hurt"],["bStop","stop"]]) $(id).prepend(icon(n));
 document.querySelector("#warming b").append(icon("camera"));
@@ -1573,7 +1600,7 @@ function finish(r){
     const one=x=>{const b=h("button",{class:"item",role:"checkbox","aria-checked":String(s.pain.where.includes(x.id)),onclick:()=>{const has=s.pain.where.includes(x.id);s.pain.where=has?s.pain.where.filter(i=>i!==x.id):[...s.pain.where,x.id];save();b.setAttribute("aria-checked",String(!has));}},still(x.id),words(exById[x.id].name),h("span",{class:"dot","aria-hidden":"true"},"✓"));return h("li",{},b);};
     ask({leave:pain,step:[2,2],foot:btn("Done","go big",()=>done())},"Which ones hurt?",h("ul",{class:"rows"},s.results.map(one)));say0("Which ones hurt?");};
   const done=async()=>{
-    if(db.draft!==s) return;
+    if(db.draft!==s) return;db.sessions=db.sessions.filter(x=>x.at!==s.at);
     const before=structuredClone(db.sessions),daysBefore=activeDays();db.draft=null;db.sessions.push(s);const notes=decide(db,s);picked=null;save();
     navigator.storage?.persist?.().catch(()=>{}); // ask the browser not to clear this when space runs low
     const p=db.profile,reps=repsIn(s),n=db.sessions.length,sum=l=>l.reduce((a,x)=>a+repsIn(x),0),total=sum(db.sessions),mile=REPS.filter(x=>sum(before)<x&&total>=x).at(-1),days=activeDays();
@@ -1603,6 +1630,7 @@ function finish(r){
 
 /* ---- voice messages: recorded in Setup, kept in this browser, played after a session ---- */
 const VKEY="steady-on-voice",okClip=c=>!!c&&typeof c.data==="string"&&/^data:audio\/[^,]{1,80};base64,/.test(c.data);
+function loadClips(){if(!TEST) try{clips=(JSON.parse(localStorage.getItem(VKEY))||[]).filter(okClip);}catch{}}
 function saveClips(){if(TEST)return true;try{localStorage.setItem(VKEY,JSON.stringify(clips));return true;}catch{return false;}}
 let playing=null;
 function playClip(c){playing?.pause();if("speechSynthesis" in window)speechSynthesis.cancel();const a=playing=new Audio(c.data);a.play().catch(()=>{});return a;}
@@ -1816,7 +1844,7 @@ function cameraPage(){
     card(sel("fast","Body tracking",[["","Best"],["1","Faster, for an older device"]]),h("p",{class:"soft small"},"The video stays on this device. It is never recorded.")));
 }
 function savedPage(){
-  const load=h("input",{type:"file",id:"restore",accept:".json,application/json",onchange:async e=>{const out=$("restoreMsg");try{const j=JSON.parse(await e.target.files[0].text());if(!j.profile||!Array.isArray(j.sessions))throw 0;db=merge(j);db.profile.fast="";if(Array.isArray(j.clips)){clips=j.clips.filter(okClip).slice(0,3);saveClips();}picked=null;save();setSize();show("setup/saved",{keep:true});$("restoreMsg").textContent=`Loaded, with ${count(db.sessions.length,"session")}.`;}catch{out.textContent="That file isn't a Steady On copy. Nothing was changed.";}}});
+  const load=h("input",{type:"file",id:"restore",accept:".json,application/json",onchange:async e=>{const out=$("restoreMsg");try{const j=JSON.parse(await e.target.files[0].text());if(!j.profile||!Array.isArray(j.sessions))throw 0;db=merge(j);seen=read();elsewhere=null;db.profile.fast="";if(Array.isArray(j.clips)){clips=j.clips.filter(okClip).slice(0,3);saveClips();}picked=null;save();setSize();show("setup/saved",{keep:true});$("restoreMsg").textContent=`Loaded, with ${count(db.sessions.length,"session")}.`;}catch{out.textContent="That file isn't a Steady On copy. Nothing was changed.";}}});
   return sub("Saved progress",card(h("h2",{},"Keep a copy"),h("p",{class:"soft small"},"Everything is saved only on this device. The copy holds names and health details, so keep it somewhere private."),btn("Save a copy","",backup,"save")),
     card(h("h2",{},"Load a copy"),h("p",{class:"soft small"},"This replaces what is on this device."),h("label",{class:"field"},h("span",{class:"small"},"Choose the file you saved"),load),h("p",{id:"restoreMsg",role:"status"})));
 }
@@ -1848,7 +1876,7 @@ setInterval(()=>{
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();installer=e;if($("installBox"))$("installBox").hidden=false;});
 if(!TEST&&"serviceWorker" in navigator&&isSecureContext) navigator.serviceWorker.register("sw.js").catch(()=>{});
 
-if(!TEST) try{clips=(JSON.parse(localStorage.getItem(VKEY))||[]).filter(okClip);}catch{}
+loadClips();
 setSize();
 if(db.profile.gift) present(); else show("today");
 requestAnimationFrame(figures);
