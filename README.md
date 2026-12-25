@@ -6,11 +6,11 @@ It shows each exercise with a moving figure, gives spoken instructions, and uses
 
 ## Using it
 
-1. Open the page in Chrome or Edge on a computer with a webcam. Phones, tablets and Safari are not tested yet.
+1. Open the page in a browser on a computer, tablet or phone with a camera. The pages are checked at phone, tablet and laptop sizes, but the camera tracking has not been tried on a real phone yet.
 2. Choose the weaker side.
-3. Go through the exercise list in Setup with a physical therapist before the first session.
+3. Go through the list under Setup, Exercises with a physical therapist before the first session.
 
-A session has a short warm-up, the exercises with rests between them, and a cool-down. The page opens with a short sunrise, which a tap or any key skips and Setup can switch off. Setup also has reminders, a message from family, a camera check, and a way to save a copy of everything or move it to another device.
+A session has a short warm-up, the exercises with rests between them, and a cool-down. The page opens with a short sunrise, which a tap or any key skips and Setup can switch off. Setup also has text sizes, reminders, a message from family, a camera check, and a way to save a copy of everything or move it to another device.
 
 After one full session with the internet on, the page can also open and track without it.
 
