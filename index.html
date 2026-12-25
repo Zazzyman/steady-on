@@ -1437,13 +1437,21 @@ const PAGES={today,progress,setup,"progress/chart":chartPage,"progress/sessions"
 function show(p,{back=false,keep=false}={}){
   settle();const first=!page,tab=p.split("/")[0],up=p.split("/").slice(0,-1).join("/")||"today",y=keep?scrollY:back?places[p]||0:0,m=$("main");
   if(page&&page!=="flow"&&!keep) places[page]=scrollY;
-  page=p;const start=p==="today"&&!db.profile.weak;
+  page=p;drawn=Date.now();const start=p==="today"&&!db.profile.weak;
   document.querySelectorAll("header.top button").forEach(b=>b.dataset.go===tab?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
   menu(!start);look(p==="today"&&!start?"hero":"plain");m.className=keep?"":"enter";
   const e=p.startsWith("setup/exercises/")&&exById[p.split("/")[2]];
   m.replaceChildren(...[].concat(e?oneExercise(e):PAGES[p]()).filter(Boolean));scrollTo(0,y);
   trail(p==="today"?null:()=>show(up,{back:true}));if(!first&&!keep) settleIn();
 }
+/* The app can sit open for hours or overnight. When it's looked at again, Today and Progress are brought up to date. */
+let drawn=Date.now();
+function catchUp(){
+  if(document.hidden||(run&&!run.over)||!["today","progress"].includes(page)||!db.profile.weak) return;
+  const newDay=day(drawn)!==day(Date.now());if(newDay) picked=null;
+  if(newDay||Date.now()-drawn>6e5) show(page,{keep:!newDay});
+}
+document.addEventListener("visibilitychange",catchUp);addEventListener("pageshow",catchUp);
 document.querySelectorAll("header.top button").forEach(b=>{b.prepend(icon(b.dataset.go));b.onclick=()=>show(b.dataset.go);});
 for(const [id,n] of [["bPause","pause"],["bHurt","hurt"],["bStop","stop"]]) $(id).prepend(icon(n));
 document.querySelector("#warming b").append(icon("camera"));
@@ -1830,7 +1838,7 @@ function due(now=new Date()){
   return db.profile.times.find(t=>{const [H,M]=t.split(":").map(Number),at=new Date(now);at.setHours(H,M,0,0);return now>=at&&now-at<18e5&&at>=openedAt-6e4&&!reminded.has(day(now)+t);})||null;
 }
 setInterval(()=>{
-  if((run&&!run.over)||page==="flow") return;const t=due();if(!t) return;
+  if((run&&!run.over)||page==="flow") return;if(day(drawn)!==day(Date.now())) catchUp();const t=due();if(!t) return;
   reminded.add(day(Date.now())+t);if(page==="today")show("today");chime([523,659,784,1047]);document.title="Time to move! Steady On";
   setTimeout(()=>say(`${db.profile.name?db.profile.name+", it's":"It's"} time for your exercises. Even a short one counts.`,3,false),900);
   setTimeout(()=>document.title="Steady On",300000);
